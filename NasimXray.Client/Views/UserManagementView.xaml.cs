@@ -14,17 +14,20 @@ public partial class UserManagementView : UserControl
         InitializeComponent();
         _apiClient = apiClient;
         _ = LoadAsync();
+        Helpers.LiveRefresh.Attach(this, () => LoadAsync(quiet: true));
     }
 
-    private async Task LoadAsync()
+    // quiet = a background refresh (see LiveRefresh): no error dialog, and the grid is left alone when nothing changed.
+    private async Task LoadAsync(bool quiet = false)
     {
         try
         {
-            Grid.ItemsSource = await _apiClient.GetUsersAsync();
+            var items = await _apiClient.GetUsersAsync();
+            Helpers.LiveRefresh.SetItems(Grid, items, x => x.Id, keepView: quiet);
         }
         catch (ApiException ex)
         {
-            DialogHelper.ShowApiError(Window.GetWindow(this), ex);
+            if (!quiet) DialogHelper.ShowApiError(Window.GetWindow(this), ex);
         }
     }
 

@@ -35,7 +35,7 @@ public partial class DashboardView : UserControl
         _openQueue = openQueue;
         _openBackup = openBackup;
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _timer.Tick += async (_, _) => await LoadAsync();
 
         // Wide windows get more cards per row (fewer scrolls); narrow ones keep the roomier 3 / 2 columns.

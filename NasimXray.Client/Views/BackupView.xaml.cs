@@ -14,14 +14,16 @@ public partial class BackupView : UserControl
         InitializeComponent();
         _apiClient = apiClient;
         _ = LoadAsync();
+        Helpers.LiveRefresh.Attach(this, () => LoadAsync(quiet: true), seconds: 30);
     }
 
-    private async Task LoadAsync()
+    // quiet = a background refresh (see LiveRefresh): no error dialog, and the grid is left alone when nothing changed.
+    private async Task LoadAsync(bool quiet = false)
     {
         try
         {
             var backups = await _apiClient.GetBackupsAsync();
-            Grid.ItemsSource = backups;
+            Helpers.LiveRefresh.SetItems(Grid, backups, x => x.FileName, keepView: quiet);
             EmptyText.Visibility = backups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             LastBackupText.Text = backups.Count == 0
@@ -30,7 +32,7 @@ public partial class BackupView : UserControl
         }
         catch (ApiException ex)
         {
-            DialogHelper.ShowApiError(Window.GetWindow(this), ex);
+            if (!quiet) DialogHelper.ShowApiError(Window.GetWindow(this), ex);
         }
     }
 

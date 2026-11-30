@@ -61,6 +61,7 @@ public partial class ExamsView : UserControl
             AppSession.LanguageChanged += OnLanguageChanged;
             _countsTimer.Start();
             await InitAsync();
+            Helpers.LiveRefresh.Attach(this, () => LoadAsync(quiet: true), seconds: 15);
         };
         Unloaded += (_, _) =>
         {
@@ -230,7 +231,8 @@ public partial class ExamsView : UserControl
         return q;
     }
 
-    private async Task LoadAsync()
+    // quiet = a background refresh (see LiveRefresh): no error dialog, and the grid is left alone when nothing changed.
+    private async Task LoadAsync(bool quiet = false)
     {
         var seq = ++_requestSeq;
         try
@@ -238,8 +240,8 @@ public partial class ExamsView : UserControl
             var response = await _apiClient.SearchExamOrdersAsync(BuildQuery());
             if (seq != _requestSeq) return; // a newer search is already in flight
 
-            Grid.ItemsSource = response.Items;
-            TypeChips.ItemsSource = response.ByExamType;
+            Helpers.LiveRefresh.SetItems(Grid, response.Items, x => x.Id, keepView: quiet);
+            Helpers.LiveRefresh.SetItems(TypeChips, response.ByExamType, x => x.ExamTypeId, keepView: quiet);
             EmptyText.Visibility = response.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             SummaryText.Text = string.Format(Res("Exams.SummaryFormat"), response.TotalCount, response.DistinctPatients);
@@ -253,7 +255,7 @@ public partial class ExamsView : UserControl
         }
         catch (ApiException ex)
         {
-            DialogHelper.ShowApiError(Window.GetWindow(this), ex);
+            if (!quiet) DialogHelper.ShowApiError(Window.GetWindow(this), ex);
         }
     }
 

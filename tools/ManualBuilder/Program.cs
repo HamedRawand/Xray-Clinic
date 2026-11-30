@@ -8,7 +8,7 @@ using QuestPDF.Infrastructure;
 QuestPDF.Settings.License = LicenseType.Community;
 
 var output = Path.GetFullPath(args.Length > 0 ? args[0] : "manual.pdf");
-var version = args.Length > 1 ? args[1] : "1.2.0";
+var version = args.Length > 1 ? args[1] : "1.2.1";
 var images = Path.GetFullPath(args.Length > 2 ? args[2] : Path.Combine("tools", "ManualBuilder", "images"));
 var serverVersion = args.Length > 4 ? args[4] : "1.2.0"; // the server has its own version number; it can differ from the client's
 Directory.CreateDirectory(Path.GetDirectoryName(output)!);
@@ -592,6 +592,7 @@ static class Sections
         Doc.Bullets(col,
             "**Automatic lock.** After 10 minutes without mouse or keyboard use the program locks; the user enters their password to continue.",
             "**Audit log.** Every important action (sign-ins, discounts, report changes, backups, settings) is recorded with who and when - see **Audit Log**.",
+            "**Lists stay current.** Lists and registers refresh by themselves every few seconds while they are open (not while a menu is open), so work done on another PC shows up without reloading.",
             "**Printouts** show the clinic's name, logo and contact details from Clinic Settings.",
             "**This guide is inside the program.** Click the **book icon** in the row of small icons at the bottom of the sidebar to open it as a PDF. On the server PC a copy is also kept in the server's program folder (`docs`).");
 
@@ -640,7 +641,9 @@ static class Sections
         Doc.Note(col, "Update the server first, then the clients",
             "A newer client may need the newer server. Do the update outside clinic hours and make a manual backup first.", "warn");
 
-        Doc.H2(col, "8.3  What is new in version 1.2.0");
+        Doc.H2(col, "8.3  What is new");
+        Doc.P(col, "**Client 1.2.1** - the lists (Exam Types, Referring Physicians, Patients, Exams, Invoices, Audit Log, Users, Custom Roles, Backup) now **update by themselves** every 10 to 30 seconds while the screen is open, so a change made on another PC appears without clicking away and back. The server stays at 1.2.0.");
+        Doc.P(col, "**Version 1.2.0:**");
         Doc.Bullets(col,
             "**Report editor** with templates, tables, pictures (insert, paste, resize, wrap, crop, rotate), pre-printed letterhead paper, a page preview and PDF export - see 6.4 to 6.6.",
             "**Receipt printing** on a thermal printer, set up per PC - see 6.7.",

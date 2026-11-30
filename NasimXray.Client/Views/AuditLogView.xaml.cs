@@ -32,6 +32,7 @@ public partial class AuditLogView : UserControl
         {
             AppSession.LanguageChanged += RebuildActions;
             await InitAsync();
+            Helpers.LiveRefresh.Attach(this, () => LoadAsync(quiet: true), seconds: 20);
         };
         Unloaded += (_, _) => AppSession.LanguageChanged -= RebuildActions;
     }
@@ -96,7 +97,8 @@ public partial class AuditLogView : UserControl
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadAsync();
 
-    private async Task LoadAsync()
+    // quiet = a background refresh (see LiveRefresh): no error dialog, and the grid is left alone when nothing changed.
+    private async Task LoadAsync(bool quiet = false)
     {
         var seq = ++_requestSeq;
         try
@@ -112,13 +114,13 @@ public partial class AuditLogView : UserControl
             if (seq != _requestSeq) return;
 
             _page = result.Page;
-            Grid.ItemsSource = result.Items;
+            Helpers.LiveRefresh.SetItems(Grid, result.Items, x => x.Id, keepView: quiet);
             EmptyText.Visibility = result.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             Pager.Update(result);
         }
         catch (ApiException ex)
         {
-            DialogHelper.ShowApiError(Window.GetWindow(this), ex);
+            if (!quiet) DialogHelper.ShowApiError(Window.GetWindow(this), ex);
         }
     }
 }
