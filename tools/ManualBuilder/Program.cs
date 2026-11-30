@@ -8,9 +8,9 @@ using QuestPDF.Infrastructure;
 QuestPDF.Settings.License = LicenseType.Community;
 
 var output = Path.GetFullPath(args.Length > 0 ? args[0] : "manual.pdf");
-var version = args.Length > 1 ? args[1] : "1.1.3";
+var version = args.Length > 1 ? args[1] : "1.2.0";
 var images = Path.GetFullPath(args.Length > 2 ? args[2] : Path.Combine("tools", "ManualBuilder", "images"));
-var serverVersion = args.Length > 4 ? args[4] : "1.1.2"; // the server has its own version number; it can differ from the client's
+var serverVersion = args.Length > 4 ? args[4] : "1.2.0"; // the server has its own version number; it can differ from the client's
 Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 
 var toc = new List<(string Title, string Anchor)>();
@@ -488,7 +488,8 @@ static class Sections
             new[] { "**Exams**", "The exams register with queues, filters and the workflow buttons." },
             new[] { "**Statistics**", "Counts and income for a chosen period; can be exported to Excel." },
             new[] { "**Patients**", "Search and open patients; see exam count and last visit." },
-            new[] { "**Invoices**", "All invoices with totals; record payments; export to Excel." },
+            new[] { "**Invoices**", "All invoices with totals; record payments; void an invoice that was made by mistake; export to Excel." },
+            new[] { "**Receipt Printing**", "Choose this PC's receipt printer and paper width and see a preview (users who may see billing)." },
             new[] { "**Exam Types, Referring Physicians**", "The clinic's price list and referring doctors." },
             new[] { "**Users, Custom Roles, Audit Log**", "Administration (administrators only by default)." },
             new[] { "**Backup & Restore, Clinic Settings**", "Backups and the clinic's own details (administrators)." },
@@ -524,7 +525,7 @@ static class Sections
         Doc.Bullets(col,
             "The **queue buttons** at the top (*Waiting for technician*, *In progress*, *Waiting for report*, *Needs billing*, *Unpaid*) show how many exams are waiting and filter the list with one click.",
             "The **...** button at the end of each row opens more actions: **Report**, **Patient**, **Discount** and **Cancel exam** (a reason is required). Double-clicking a row opens the patient.",
-            "In the report window: **Save Draft**, **Finalize** (the report becomes read-only), **Amend** (needs a reason; the original is kept in the history) and **Print / Export PDF**.");
+            "In the report window: **Save Draft** (a draft is also saved automatically every 30 seconds), **Finalize** (the report becomes read-only), **Amend** (needs a reason; the original is kept in the history) and **Print / Export PDF**. See 6.4 for how to write the report.");
 
         Doc.Block(col, c =>
         {
@@ -534,9 +535,60 @@ static class Sections
         Doc.Bullets(col,
             "All amounts are shown in **AFN**.",
             "The totals bar shows **Total, Paid and Balance** for *all* invoices matching the filters, not only the current page.",
-            "Open an invoice to **record a payment** or print a receipt. Use **Export to Excel** to save the list.");
+            "Open an invoice to **record a payment**, print a receipt (see 6.7) or - if it was made by mistake - **void** it (see 6.8). Use **Export to Excel** to save the list.");
 
-        Doc.H2(col, "6.4  Good to know");
+        Doc.Block(col, c =>
+        {
+            Doc.H2(c, "6.4  Writing a report", 0);
+            Doc.Picture(c, img, "08_report_editor.png", "The report editor: a picture with the text wrapped around it, and the Insert tab with the picture tools", 92);
+        });
+        Doc.P(col, "The report window works like a word processor on an A4 page. The patient and exam details at the top and the page numbers are added automatically; you only write the body. The report is **saved automatically every 30 seconds** while it is a draft.");
+        Doc.Bullets(col,
+            "**Templates.** Click **Templates** (Home tab) to start from a ready text (radiology, X-ray, ultrasound, echocardiography or blank, in English or Dari) or from your own. A radiologist can change a built-in template to the clinic's own wording: write the report the way the template should be, choose **Customize built-in templates...** and **Use the open report as this template**. The patient's details are never stored in a template.",
+            "**Formatting.** Font, size, bold / italic / underline, colour, lists, alignment, line and paragraph spacing, **Ltr / Rtl** direction (for Dari paragraphs), undo / redo, find and replace. Use the **Insert** tab for **tables** (add or delete rows and columns, merge cells, shading, borders), page breaks and horizontal lines, and the **Page layout** tab for margins and portrait / landscape.",
+            "**Print and PDF.** **Print / Export PDF** opens a preview of the real pages first. The PDF is made of page pictures, so its text cannot be selected or copied.");
+
+        Doc.H2(col, "6.5  Pictures in a report");
+        Doc.Steps(col,
+            "To add a picture click **Picture...** (Insert tab), **paste** an image (for example a screenshot copied with Ctrl+C) or **drag** a picture file into the report. Large pictures are reduced automatically; a report can hold up to **30 pictures**.",
+            "**Click a picture** to select it. Drag one of its **corner handles** to change its size, or use the **-**, **+** and **25% / 50% / 75% / 100%** buttons.",
+            "**Picture position** (Insert tab): the three alignment buttons move the picture's line left, centre or right; the next three buttons let the **text wrap** around the picture on its left or right side, or put it back in line with the text; **Own line** puts the picture on a line of its own and **Caption** adds a caption under it.",
+            "**Adjust**: rotate left / right and flip (X-ray films are often scanned sideways), **Reset size**, and **Crop**: drag the frame (or its edges) over the part you want to keep, then click **Apply crop** (Enter) - or **Cancel** (Esc).",
+            "With a picture selected, the **arrow keys** move it: for a picture on its own line Left / Right shift it sideways and Up / Down move it above or below the next paragraph; for a picture inside a line of text Left / Right move it one character along; for a wrapped picture Left / Right choose the side and Up / Down attach it to the paragraph above or below. Click in the text to get the normal cursor keys back.");
+        Doc.Note(col, "Good to know about pictures",
+            "**Crop, rotate, flip and resize are permanent for that picture and are not undone by Ctrl+Z** - keep the original file if you may need it. Moving, wrapping, captions and deleting a picture can be undone. Wrapping is not available inside a table cell. A finalized report is read-only.", "warn");
+
+        Doc.H2(col, "6.6  Pre-printed letterhead paper");
+        Doc.P(col, "If the clinic prints reports on **paper that already has the letterhead printed on it**, open the **Page layout** tab, set **Print on** to **Pre-printed letterhead paper** and click **Paper setup...**. Enter how much of the paper is taken by the printed header and footer (top, bottom, left and right margins in millimetres); you may also choose a **letterhead picture** as a guide. The report is then printed only inside the clear area, with just the patient details and the report text. The letterhead picture is shown behind the report on screen, in the preview and in a PDF, but **is never sent to the printer**. Use **Test print...** on your real paper to check the margins. This setting belongs to each PC.");
+
+        Doc.Block(col, c =>
+        {
+            Doc.H2(c, "6.7  Receipts on a thermal printer", 0);
+            Doc.Picture(c, img, "09_receipt_settings.png", "Receipt Printing: the printer, paper width and appearance, with a live preview", 80);
+        });
+        Doc.Steps(col,
+            "On each PC that prints receipts open **Receipt Printing** in the sidebar (users who may see billing).",
+            "Choose the **receipt printer** and the **paper width** (58 or 80 mm). The preview shows the receipt exactly as the printer will receive it; the clinic's name, logo and contact details come from **Clinic Settings**.",
+            "Tick **Cut the paper after each receipt** only if the printer has a cutter that is not already cutting by itself. Click **Test print**, then **Save**.",
+            "From then on **Print receipt** (in an invoice, or after a check-in) prints directly on that printer. The receipt is as long as its contents - there is no wasted paper.");
+
+        Doc.Block(col, c =>
+        {
+            Doc.H2(c, "6.8  Correcting an invoice: void it", 0);
+            Doc.Picture(c, img, "10_void_invoice.png", "Void invoice: the reason, how to refund, and whether to cancel the exams too", 52);
+        });
+        Doc.P(col, "An invoice cannot be edited or deleted, and an exam that is on an invoice cannot be cancelled directly. If an invoice was made by mistake, or the patient did not have the exam, **void** the invoice (only people with the **VoidInvoice** permission - administrators by default - can do this):");
+        Doc.Steps(col,
+            "Open the invoice (**Invoices** > **Open**) and click **Void invoice**.",
+            "Write the **reason** (required). If the patient had paid, choose how the money is paid back: **the same way it was paid** (cash back as cash, card back as card) or one chosen method.",
+            "Tick **Also cancel the exams on this invoice** if the exams will not be done. Only exams that are still **Pending** or **In progress** are cancelled; exams already completed or reported are kept.",
+            "Click **Void invoice**. The invoice stays in the list marked **Voided** with who, when and why. The refund appears on it as a red negative payment, and the exams that were not cancelled go back to **Needs billing** so they can be discounted or invoiced again.");
+        Doc.Bullets(col,
+            "A voided invoice no longer counts in totals, cannot take payments and cannot be voided again or printed as a receipt.",
+            "The **Dashboard** and **Statistics** show **Refunded**, and *Collected* is the money received **minus** refunds paid out on that day - if cash was refunded for a card payment the cash figure goes down by that amount.",
+            "Everything is recorded in the **Audit Log** (the void, each refund and each cancelled exam). A partial refund or a refund slip is not available.");
+
+        Doc.H2(col, "6.9  Good to know");
         Doc.Bullets(col,
             "**Automatic lock.** After 10 minutes without mouse or keyboard use the program locks; the user enters their password to continue.",
             "**Audit log.** Every important action (sign-ins, discounts, report changes, backups, settings) is recorded with who and when - see **Audit Log**.",
@@ -587,6 +639,13 @@ static class Sections
             "Then update the client PCs.");
         Doc.Note(col, "Update the server first, then the clients",
             "A newer client may need the newer server. Do the update outside clinic hours and make a manual backup first.", "warn");
+
+        Doc.H2(col, "8.3  What is new in version 1.2.0");
+        Doc.Bullets(col,
+            "**Report editor** with templates, tables, pictures (insert, paste, resize, wrap, crop, rotate), pre-printed letterhead paper, a page preview and PDF export - see 6.4 to 6.6.",
+            "**Receipt printing** on a thermal printer, set up per PC - see 6.7.",
+            "**Void invoice** with a recorded refund, and the new **VoidInvoice** permission - see 6.8. Custom roles do not have this permission until it is ticked in **Custom Roles**.",
+            "The server upgrade adds three database tables / columns by itself; the safety backup is taken first. **Update the server before the clients**: the new client needs the new server.");
 
         // ===================================================================================== 9
         Doc.H1(col, "Troubleshooting", "s9", "9");

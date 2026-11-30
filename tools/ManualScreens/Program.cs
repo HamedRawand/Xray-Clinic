@@ -118,8 +118,82 @@ internal static class Program
         Shot(new NasimXray.Client.Views.CheckInWindow(new ApiClient("http://localhost:1")), "07_checkin.png",
             w => { w.SizeToContent = SizeToContent.Manual; w.Height = 560; });
 
+        // 8. report editor: Insert tab with a picture that has text wrapped around it (sample text and a made-up picture)
+        app.Resources["App.Title"] = "Diagnostic Clinic Manager";
+        var editor = new NasimXray.Client.Reporting.ReportEditorControl();
+        Shot(Host(editor, 1060, 760), "08_report_editor.png", w =>
+        {
+            var image = NasimXray.Client.Reporting.ReportPictures.CreateImage(SamplePicture(), 150);
+            var floater = NasimXray.Client.Reporting.ReportPictures.CreateFloater(new System.Windows.Documents.InlineUIContainer(image), left: false);
+            var doc = NasimXray.Client.Reporting.ReportDocumentIO.CreateBlank();
+            doc.Blocks.Clear();
+            var heading = NasimXray.Client.Reporting.ReportDocumentIO.NewParagraph("CHEST X-RAY (PA VIEW)");
+            heading.FontWeight = FontWeights.Bold;
+            doc.Blocks.Add(heading);
+            var findings = NasimXray.Client.Reporting.ReportDocumentIO.NewParagraph("");
+            findings.Inlines.Clear();
+            findings.Inlines.Add(floater);
+            findings.Inlines.Add(new System.Windows.Documents.Run(
+                "Findings: Both lungs are well expanded and clear. The heart is not enlarged and the mediastinum is central. " +
+                "The costophrenic angles are sharp. No pleural effusion or pneumothorax is seen. The bony thorax is intact. " +
+                "This text flows around the picture because the picture was set to wrap on the right."));
+            doc.Blocks.Add(findings);
+            var impression = NasimXray.Client.Reporting.ReportDocumentIO.NewParagraph("Impression: Normal chest radiograph.");
+            impression.FontWeight = FontWeights.SemiBold;
+            doc.Blocks.Add(impression);
+            editor.SetInfo(new NasimXray.Client.Reporting.ReportInfo
+            {
+                Patient = new NasimXray.Shared.Dtos.Patients.PatientDto { Id = 1, PatientCode = "P-00239", FullName = "Ahmad Karimi", DateOfBirth = new DateTime(1985, 3, 14), Sex = "Male" },
+                Order = new ExamOrderDto { Id = 41, ExamNumber = "E-000041", ExamTypeName = "Chest X-ray", ReferringPhysicianName = "Dr. Bahar", CreatedAt = DateTime.UtcNow, Modality = "XR" },
+                ReportedByName = "Dr. Radiologist",
+            });
+            editor.SetDocument(doc, new NasimXray.Client.Reporting.ReportLayout());
+            NasimXray.Client.Reporting.ReportPictures.SyncFloaterWidth(image);
+            ((TabControl)editor.FindName("Ribbon")).SelectedItem = editor.FindName("InsertTab");
+            Pump(); w.UpdateLayout(); Pump();
+            var holder = (System.Windows.Documents.InlineUIContainer)image.Parent;
+            editor.Editor.Selection.Select(holder.ContentStart, holder.ContentEnd);
+            Pump(); w.UpdateLayout(); Pump();
+        });
+
+        // 9. receipt printer settings
+        Shot(Host(new NasimXray.Client.Views.ReceiptSettingsView(), 1000, 760), "09_receipt_settings.png");
+
+        // 10. void invoice
+        var voidInvoice = new InvoiceDto
+        {
+            Id = 12, PatientName = "Sara Mohammadi", PatientCode = "P-00240", Total = 800m, AmountPaid = 800m, Status = InvoiceStatus.Paid, CreatedAt = DateTime.UtcNow,
+        };
+        Shot(new NasimXray.Client.Views.VoidInvoiceDialog(new ApiClient("http://localhost:1"), voidInvoice), "10_void_invoice.png",
+            w => ((TextBox)w.FindName("ReasonBox")).Text = "Patient left before the exam", cropTo: w => (FrameworkElement)w.Content);
+
         Console.WriteLine("screenshots written to " + _outDir);
         return 0;
+    }
+
+    // A made-up grey "radiograph" so that the manual never shows a real patient.
+    private static NasimXray.Client.Reporting.PreparedPicture SamplePicture()
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(20, 20, 24)), null, new Rect(0, 0, 300, 360));
+            var lung = new RadialGradientBrush(Color.FromRgb(70, 70, 76), Color.FromRgb(20, 20, 24));
+            dc.DrawEllipse(lung, null, new Point(95, 180), 70, 120);
+            dc.DrawEllipse(lung, null, new Point(205, 180), 70, 120);
+            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(140, 140, 146)), null, new Rect(140, 40, 20, 300), 8, 8);
+            for (var i = 0; i < 7; i++)
+            {
+                var y = 70 + i * 34;
+                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(150, 170, 170, 176)), 4), new Point(150, y), new Point(40, y + 26));
+                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(150, 170, 170, 176)), 4), new Point(150, y), new Point(260, y + 26));
+            }
+        }
+        var bmp = new RenderTargetBitmap(300, 360, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(visual);
+        var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+        using var ms = new MemoryStream(); enc.Save(ms);
+        return NasimXray.Client.Reporting.ReportPictures.FromBytes(ms.ToArray(), out _)!;
     }
 
     private static Window Host(UIElement content, double width, double height) =>
