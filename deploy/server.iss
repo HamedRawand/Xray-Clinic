@@ -2,7 +2,7 @@
 ; PostgreSQL, the database, secrets, the HTTPS certificate, the Windows service and the firewall rule.
 ; Re-running a newer installer over an existing one is the upgrade path.
 #define AppName "Diagnostic Clinic Manager Server"
-#define AppVersion "1.2.0"
+#define AppVersion "1.3.0"
 #define ServiceName "DiagnosticClinicManagerServer"
 
 [Setup]

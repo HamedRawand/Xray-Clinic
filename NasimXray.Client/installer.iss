@@ -1,5 +1,5 @@
 #define AppName "Diagnostic Clinic Manager"
-#define AppVersion "1.2.1"
+#define AppVersion "1.3.0"
 #define AppPublisher "Diagnostic Clinic Manager"
 #define AppExeName "DiagnosticClinicManager.exe"
 

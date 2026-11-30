@@ -8,9 +8,9 @@ using QuestPDF.Infrastructure;
 QuestPDF.Settings.License = LicenseType.Community;
 
 var output = Path.GetFullPath(args.Length > 0 ? args[0] : "manual.pdf");
-var version = args.Length > 1 ? args[1] : "1.2.1";
+var version = args.Length > 1 ? args[1] : "1.3.0";
 var images = Path.GetFullPath(args.Length > 2 ? args[2] : Path.Combine("tools", "ManualBuilder", "images"));
-var serverVersion = args.Length > 4 ? args[4] : "1.2.0"; // the server has its own version number; it can differ from the client's
+var serverVersion = args.Length > 4 ? args[4] : "1.3.0"; // the server has its own version number; it can differ from the client's
 Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 
 var toc = new List<(string Title, string Anchor)>();
@@ -439,12 +439,13 @@ static class Sections
             "**Clinic name (English)** is required. The **Dari name** is shown when the program runs in Dari.",
             "**Line under the name on printouts** is for example the services you offer.",
             "**Address, phone, e-mail and logo** appear on the top of every printed report and receipt.",
+            "Tick **My logo already includes the clinic name** if your logo shows the name (in English, Dari or both). Printed reports, A5/A6 invoices and the physician card then show the logo larger and do not type the name again beside it. The small receipt printer still prints the name as text. The logo must be a PNG or JPEG of up to 300 KB.",
             "Click **Save**. The name changes in the title bar, on the sign-in screen and on every other PC within a couple of minutes.");
 
         Doc.H2(col, "4.4  Prepare the exam list and referring doctors");
         Doc.Steps(col,
             "Open **Exam Types** and click **+ New Exam Type** for every exam the clinic performs. Enter the **name**, the **modality** (X-ray, ultrasound, echo, ...) and the **price in AFN**. Exams with measurements (for example echocardiography) can have measurement fields added.",
-            "Open **Referring Physicians** and add the doctors who send patients to the clinic.");
+            "Open **Referring Physicians** and add the doctors who send patients to the clinic (name, clinic, phone and address). Select a doctor and click **Print** to hand the details to a patient - see 6.7.");
         Doc.Note(col, "The price is fixed when an exam is booked",
             "Changing a price later does not change exams that were already booked. This keeps old invoices correct.");
 
@@ -570,7 +571,12 @@ static class Sections
             "On each PC that prints receipts open **Receipt Printing** in the sidebar (users who may see billing).",
             "Choose the **receipt printer** and the **paper width** (58 or 80 mm). The preview shows the receipt exactly as the printer will receive it; the clinic's name, logo and contact details come from **Clinic Settings**.",
             "Tick **Cut the paper after each receipt** only if the printer has a cutter that is not already cutting by itself. Click **Test print**, then **Save**.",
-            "From then on **Print receipt** (in an invoice, or after a check-in) prints directly on that printer. The receipt is as long as its contents - there is no wasted paper.");
+            "From then on **Print receipt** (in an invoice, or after a check-in) offers the printers described below. On the thermal printer the receipt is as long as its contents - there is no wasted paper.");
+        Doc.P(col, "**Choosing the printer.** **Print receipt** on an invoice, and **Print** on a referring physician, open a small menu:");
+        Doc.Bullets(col,
+            "**Normal printer (A5 paper)** and **Normal printer (A6 paper)** open the Windows print window with that paper already chosen. The page is laid out for the sheet, with no border: the clinic header (logo in colour), the invoice or the physician's details. A long invoice is shrunk so that it fits on one page. If the printer has no such paper it starts on its own default paper and you can change it in the window.",
+            "**Thermal printer (receipt)** prints on this PC's receipt printer with the settings above.",
+            "On the paper pages only the header (logo, clinic name, line under the name) is coloured; the rest is black.");
 
         Doc.Block(col, c =>
         {
@@ -593,7 +599,7 @@ static class Sections
             "**Automatic lock.** After 10 minutes without mouse or keyboard use the program locks; the user enters their password to continue.",
             "**Audit log.** Every important action (sign-ins, discounts, report changes, backups, settings) is recorded with who and when - see **Audit Log**.",
             "**Lists stay current.** Lists and registers refresh by themselves every few seconds while they are open (not while a menu is open), so work done on another PC shows up without reloading.",
-            "**Printouts** show the clinic's name, logo and contact details from Clinic Settings.",
+            "**Printouts** show the clinic's name, logo and contact details from Clinic Settings. The header of a report is drawn in the colours of the clinic's logo.",
             "**This guide is inside the program.** Click the **book icon** in the row of small icons at the bottom of the sidebar to open it as a PDF. On the server PC a copy is also kept in the server's program folder (`docs`).");
 
         // ===================================================================================== 7
@@ -642,6 +648,14 @@ static class Sections
             "A newer client may need the newer server. Do the update outside clinic hours and make a manual backup first.", "warn");
 
         Doc.H2(col, "8.3  What is new");
+        Doc.P(col, "**Version 1.3.0:**");
+        Doc.Bullets(col,
+            "**Choose the printer.** **Print receipt** on an invoice now offers a normal printer on **A5** or **A6** paper, or the thermal receipt printer - see 6.7.",
+            "**Referring physicians** now have an **Address**, and a **Print** button (normal A5/A6 or thermal) to give a patient the doctor's details.",
+            "**Colours from the logo.** The header of reports, the PDF report, A5/A6 invoices and the physician card is drawn in the logo's colours (the rest of the text stays black).",
+            "**My logo already includes the clinic name** (Clinic Settings): the logo is then shown larger and the name is not typed again - see 4.3.",
+            "Smaller fixes: the trusted-certificate text in **Server Settings** is no longer cut off, and the buttons of several windows (for example **New referring physician**) are always fully visible.",
+            "The server upgrade adds two database columns by itself (the doctor's address and the logo setting); the safety backup is taken first. **Update the server before the clients**: the new client needs the new server.");
         Doc.P(col, "**Client 1.2.1** - the lists (Exam Types, Referring Physicians, Patients, Exams, Invoices, Audit Log, Users, Custom Roles, Backup) now **update by themselves** every 10 to 30 seconds while the screen is open, so a change made on another PC appears without clicking away and back. The server stays at 1.2.0.");
         Doc.P(col, "**Version 1.2.0:**");
         Doc.Bullets(col,
