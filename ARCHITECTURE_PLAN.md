@@ -412,7 +412,7 @@ ProcessPayment, ManageUsers, ManageRoles, ManageExamTypes, ManageReferringPhysic
 - **Known limitations:** Dari text is machine-assisted; the Exams/Dashboard/Statistics screens were verified by rendering with sample data and by the user, not with a stub server; discounts after payment and discount limits are not built;
   `Currency` is a constant; the stray `ARCHITECTURE_PLAN.html` next to this file is an old auto-generated preview (git-ignored) and is **out of date** — this markdown file is the source of truth.
 
-## 24. What remains (updated 2026-11-25)
+## 24. What remains (updated 2026-12-01 — release 1.2.0 is prepared, see §29)
 
 Current releases: **client 1.1.3**, **server 1.1.2** (committed and pushed as of 2026-11-02; see §14.0, §25, §26).
 **Since then (2026-11-25) §27 was built and is UNCOMMITTED and UNRELEASED** — thermal receipt printing, the Word-like report editor, pre-printed paper mode and customizable built-in templates. Shipping it needs a client version bump (and a server bump, because of the API changes and two new migrations), the usual "shall I publish?" confirmation (the repo is public), a refreshed PDF manual, and real-hardware checks (see §27 "Not verified").
@@ -557,6 +557,17 @@ Trigger: "how to cancel an exam that has been invoiced?" — an invoiced exam co
 - **NOT verified:** clicking the dialog with a real mouse, Dari wording/bidi (the amount in "Refund {0} to the patient" sits oddly in RTL), a real printed/exported report with refunds, concurrent voiding by two users beyond the RowVersion check, backup/restore of a database with voided invoices.
 - **Known limits / not built:** no partial refunds or credit notes, no refund slip/receipt, voided invoices cannot be un-voided (re-invoice the released exams instead), receipts for voided invoices are hidden, a per-method net negative (e.g. card paid, cash refunded) shows as negative cash by design.
 - **Release implications:** client AND server bump (server code, Shared DTOs/enums, **3 migrations now pending** since 1.1.2: `AddReportEditor`, `AddBuiltInTemplateOverrides`, `AddInvoiceVoid`); manual should gain "Voiding an invoice".
+
+---
+
+## 29. Release 1.2.0 — prepared 2026-12-01 (NOT published)
+After the user tested the new features ("I tested it, now prepare the release") and a local commit (`c79b8fd`), the release was prepared up to — but not including — publishing (repo is public; publishing needs an explicit go-ahead).
+- **Versions:** client **1.2.0** and server **1.2.0** (minor bump: new features + schema). Set in both csproj files (`Version`/`AssemblyVersion`/`FileVersion`), `NasimXray.Client\installer.iss`, `deploy\server.iss`.
+- **Manual:** `tools\ManualScreens` now also renders `08_report_editor.png` (Insert tab, picture with wrapped text, sample patient header, made-up grey "radiograph"), `09_receipt_settings.png`, `10_void_invoice.png`; `tools\ManualBuilder` gained 6.4 Writing a report, 6.5 Pictures, 6.6 Pre-printed letterhead paper, 6.7 Receipts on a thermal printer, 6.8 Correcting an invoice: void it (old 6.4 "Good to know" is now 6.9), a "Receipt Printing" row in the sidebar table, cross-references, and 8.3 "What is new in version 1.2.0"; 26 pages (was 20), English only. Regenerate with: `dotnet run --project tools\ManualScreens -p:SkipManualCopy=true -- tools\ManualBuilder\images` then `dotnet run --project tools\ManualBuilder -- NasimXray.Client\Manual\DiagnosticClinicManager_Manual_EN.pdf 1.2.0 tools\ManualBuilder\images <previewdir> 1.2.0` (stop the running client first; ManualScreens must run from its own bin folder).
+- **Builds:** `dotnet publish -c Release -r win-x64 --self-contained` for `NasimXray.Client` → `NasimXray.Client\publish\NasimXray.Client-x64` (537 files, 186 MB, manual included) and `NasimXray.Api` → `NasimXray.Api\publish\server-x64` (364 files, 108 MB); Inno Setup (`%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`): `DiagnosticClinicManager_Setup_v1.2.0.exe` (57 MB) and `DiagnosticClinicManager_Server_Setup_v1.2.0.exe` (36.5 MB). SHA-256 and the publishing recipe are in `deploy\RELEASE_NOTES_1.2.0.md`. Installers are git-ignored (`installer_output/`). The published client was started once as a smoke test (runs; nothing else of the installers was run on this PC).
+- **Upgrade notes:** update the **server first** (the setup takes a safety backup, the three migrations `AddReportEditor`, `AddBuiltInTemplateOverrides`, `AddInvoiceVoid` apply at start), then the clients (the new client needs server 1.2.0). The new `VoidInvoice` permission is on Admin automatically; custom roles must tick it. Receipt printer and pre-printed paper settings are per PC.
+- **Commit:** `67471ea` "Prepare release 1.2.0" (local, not pushed, not tagged). Tags `client-v1.2.0` / `server-v1.2.0` are created together with the GitHub releases.
+- **Not done / to do at publish time:** push, tag + `gh release create` then `gh release upload` for server and client, verify SHA-256 of the downloaded assets, then upgrade the real clinic (server first). Real-PC checks still open from before: thermal printer, pre-printed paper margins, reboot auto-start, x86/Win7 client, Dari wording review.
 
 ---
 
