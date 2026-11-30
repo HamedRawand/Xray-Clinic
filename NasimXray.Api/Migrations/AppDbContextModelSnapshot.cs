@@ -82,6 +82,9 @@ namespace NasimXray.Api.Migrations
                     b.Property<byte[]>("LogoData")
                         .HasColumnType("bytea");
 
+                    b.Property<bool>("LogoIncludesName")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("NameDari")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
@@ -455,6 +458,10 @@ namespace NasimXray.Api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("ClinicName")
                         .HasMaxLength(150)

@@ -11,6 +11,8 @@ public class ClinicProfileDto
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public bool HasLogo { get; set; }
+    // The logo already contains the clinic's name, so paper printouts do not type the name again beside it.
+    public bool LogoIncludesName { get; set; }
     // Changes whenever the profile or logo is saved — clients re-download the logo only when it differs.
     public long Version { get; set; }
     // False until an admin has saved the profile once (drives the "set up your clinic" prompt).
@@ -26,5 +28,6 @@ public class ClinicProfileUpdateRequest
     public string? Address { get; set; }
     public string? Phone { get; set; }
     public string? Email { get; set; }
+    public bool LogoIncludesName { get; set; }
     public uint RowVersion { get; set; }
 }

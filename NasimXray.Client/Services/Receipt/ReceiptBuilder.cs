@@ -25,10 +25,11 @@ public static class ReceiptBuilder
                : "Thank you for choosing us. We wish you good health.";
 
     // testNote: extra lines printed above the receipt on a test page (printer name, paper width) plus a width ruler.
+    // colorLogo: for a normal (paper) printer the clinic logo keeps its colours instead of being reduced to black and white for the roll.
     public static List<FrameworkElement> Build(InvoiceDto invoice, ReceiptPrintSettings settings, double contentWidth,
-        bool isDari, string? testNote = null)
+        bool isDari, string? testNote = null, bool colorLogo = false)
     {
-        var c = new Context(settings, contentWidth, isDari);
+        var c = new Context(settings, contentWidth, isDari) { ColorLogo = colorLogo };
         var blocks = new List<FrameworkElement>();
 
         if (testNote is not null)
@@ -47,6 +48,39 @@ public static class ReceiptBuilder
         AddTotals(blocks, c, invoice);
         AddPayments(blocks, c, invoice);
         AddFooter(blocks, c, settings);
+
+        // A little paper below the last line so the cutter does not slice through it.
+        blocks.Add(new Border { Height = MmToDip(3) });
+        return blocks;
+    }
+
+    // A referring physician's details for the thermal roll: the clinic heading, the doctor's name, then clinic / phone / address
+    // (empty fields are left out) and the print date. Uses the same settings as a receipt (font, spacing, alignment, width).
+    public static List<FrameworkElement> BuildPhysician(NasimXray.Shared.Dtos.ReferringPhysicians.ReferringPhysicianDto physician,
+        ReceiptPrintSettings settings, double contentWidth, bool isDari)
+    {
+        var c = new Context(settings, contentWidth, isDari);
+        var blocks = new List<FrameworkElement>();
+
+        AddHeader(blocks, c);
+        blocks.Add(c.Dashes());
+        blocks.Add(c.Text(c.L("REFERRING PHYSICIAN", "داکتر رجعت‌دهنده"), 0.9, bold: false, TextAlignment.Center));
+        blocks.Add(c.Text(physician.Name, 1.35, bold: true, TextAlignment.Center));
+        blocks.Add(c.Dashes());
+
+        void Field(string label, string? value, bool ltr)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            blocks.Add(c.Text(label, 0.8, bold: false, c.Start));
+            // Phone numbers read left to right but still start at the paper's own edge (the right edge in Dari).
+            blocks.Add(c.Text(value.Trim(), 1.05, bold: true, ltr && isDari ? TextAlignment.Right : c.Start, forceLtr: ltr));
+        }
+        Field(c.L("Clinic", "کلینیک"), physician.ClinicName, ltr: false);
+        Field(c.L("Phone", "تلفون"), physician.PhoneNumber, ltr: true);
+        Field(c.L("Address", "آدرس"), physician.Address, ltr: false);
+
+        blocks.Add(c.Dashes());
+        blocks.Add(c.Text($"{c.L("Printed on", "تاریخ چاپ")}: {CalendarFormat.Format(DateTime.Now, "date")}", 0.85, bold: false, TextAlignment.Center));
 
         // A little paper below the last line so the cutter does not slice through it.
         blocks.Add(new Border { Height = MmToDip(3) });
@@ -86,7 +120,18 @@ public static class ReceiptBuilder
         var profile = ClinicInfoService.Profile;
         var align = c.Align(c.Settings.HeaderAlignment);
 
-        if (c.Settings.ShowLogo && ClinicInfoService.LogoBytes is { Length: > 0 } logoBytes
+        if (c.Settings.ShowLogo && c.ColorLogo && ClinicInfoService.Logo is { } colorLogo)
+        {
+            blocks.Add(new Image
+            {
+                Source = colorLogo,
+                // A logo that already shows the clinic's name is drawn larger (and the name is not typed again below).
+                MaxHeight = ClinicInfoService.LogoReplacesName ? 100 : 56, MaxWidth = ClinicInfoService.LogoReplacesName ? 340 : 160,
+                HorizontalAlignment = c.HAlign(c.Settings.HeaderAlignment),
+                Margin = new Thickness(0, 0, 0, c.Gap),
+            });
+        }
+        else if (c.Settings.ShowLogo && ClinicInfoService.LogoBytes is { Length: > 0 } logoBytes
             && c.MonochromeLogo(logoBytes) is { } logo)
         {
             blocks.Add(new Image
@@ -107,8 +152,11 @@ public static class ReceiptBuilder
         var second = c.IsDari ? english : dari;
         if (string.IsNullOrWhiteSpace(first)) { first = second; second = null; }
 
-        blocks.Add(c.Text(first!, 1.35, bold: true, align));
-        if (!string.IsNullOrWhiteSpace(second)) blocks.Add(c.Text(second!, 1.05, bold: true, align));
+        if (!(c.ColorLogo && ClinicInfoService.LogoReplacesName))
+        {
+            blocks.Add(c.Text(first!, 1.35, bold: true, align, brush: c.Heading));
+            if (!string.IsNullOrWhiteSpace(second)) blocks.Add(c.Text(second!, 1.05, bold: true, align, brush: c.Heading));
+        }
         if (!string.IsNullOrWhiteSpace(profile?.Tagline)) blocks.Add(c.Text(profile!.Tagline, 0.85, bold: false, align));
         foreach (var line in new[] { profile?.Address, profile?.Phone, profile?.Email })
             if (!string.IsNullOrWhiteSpace(line)) blocks.Add(c.Text(line!, 0.85, bold: false, align, forceLtr: line == profile?.Phone || line == profile?.Email));
@@ -212,6 +260,11 @@ public static class ReceiptBuilder
         // The side text starts on: left for English, right for Dari.
         public TextAlignment Start => IsDari ? TextAlignment.Right : TextAlignment.Left;
 
+        // Paper (A5/A6) pages: colour logo, navy headings and teal lines; the thermal roll stays plain black.
+        public bool ColorLogo { get; init; }
+        public Brush Heading => ColorLogo ? PrintPalette.Navy : Brushes.Black;
+        public Brush Line => ColorLogo ? PrintPalette.Teal : Brushes.Black;
+
         public Context(ReceiptPrintSettings settings, double width, bool isDari)
         {
             Settings = settings;
@@ -236,7 +289,7 @@ public static class ReceiptBuilder
             _ => HorizontalAlignment.Center,
         };
 
-        public TextBlock Text(string text, double sizeFactor, bool bold, TextAlignment align, bool forceLtr = false)
+        public TextBlock Text(string text, double sizeFactor, bool bold, TextAlignment align, bool forceLtr = false, Brush? brush = null)
         {
             var size = FontDip * sizeFactor;
             var rtl = IsDari && !forceLtr;
@@ -251,7 +304,7 @@ public static class ReceiptBuilder
                 FontFamily = new FontFamily(FontName),
                 FontSize = size,
                 FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = Brushes.Black,
+                Foreground = brush ?? Brushes.Black,
                 TextWrapping = TextWrapping.Wrap,
                 TextAlignment = align,
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
@@ -287,7 +340,7 @@ public static class ReceiptBuilder
         public FrameworkElement Dashes() => new Line
         {
             X1 = 0, X2 = Width, Y1 = 0, Y2 = 0,
-            Stroke = Brushes.Black,
+            Stroke = Line,
             StrokeThickness = 1,
             StrokeDashArray = new DoubleCollection { 3, 2 },
             Margin = new Thickness(0, Gap * 0.5, 0, Gap),
@@ -296,13 +349,13 @@ public static class ReceiptBuilder
         public FrameworkElement Solid(double thickness) => new Border
         {
             Height = thickness,
-            Background = Brushes.Black,
+            Background = Line,
             Margin = new Thickness(0, Gap * 0.4, 0, Gap * 0.6),
         };
 
         public FrameworkElement Boxed(UIElement inner) => new Border
         {
-            BorderBrush = Brushes.Black,
+            BorderBrush = Line,
             BorderThickness = new Thickness(0, 2, 0, 2),
             Padding = new Thickness(0, Gap * 0.6, 0, Gap * 0.2),
             Margin = new Thickness(0, Gap * 0.3, 0, Gap),

@@ -45,6 +45,10 @@ public static class ClinicInfoService
         }
     }
 
+    // True when there is a logo and the clinic says it already shows the clinic's name: paper printouts then skip the typed names
+    // and show the logo larger instead.
+    public static bool LogoReplacesName => Logo is not null && Profile?.LogoIncludesName == true;
+
     // Unknown (never loaded) counts as configured so nobody is nagged because of a connection problem.
     public static bool IsConfigured => Profile?.IsConfigured ?? true;
 

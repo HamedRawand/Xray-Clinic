@@ -142,6 +142,18 @@
     <system:String x:Key="RefPhysicians.Clinic">کلینیک</system:String>
     <system:String x:Key="RefPhysicians.Phone">تلفون</system:String>
     <system:String x:Key="RefPhysicians.NameRequired">نام الزامی است.</system:String>
+    <system:String x:Key="RefPhysicians.Address">آدرس</system:String>
+    <system:String x:Key="RefPhysicians.Print">چاپ</system:String>
+    <system:String x:Key="RefPhysicians.PrintTip">معلومات داکتر انتخاب‌شده (نام، کلینیک، تلفون، آدرس) را به‌عنوان مرجع برای مریض چاپ کنید</system:String>
+    <system:String x:Key="RefPhysicians.PrintTitle">داکتر رجعت‌دهنده</system:String>
+    <system:String x:Key="RefPhysicians.PrintedOn">تاریخ چاپ</system:String>
+    <system:String x:Key="RefPhysicians.PrintFailed">معلومات چاپ نشد. بررسی کنید که چاپگر نصب باشد و دوباره امتحان کنید.</system:String>
+    <system:String x:Key="RefPhysicians.PrintNormal">چاپگر معمولی (کاغذ A5)</system:String>
+    <system:String x:Key="RefPhysicians.PrintNormalTip">صفحهٔ چاپ ویندوز با کاغذ A5 باز می‌شود؛ کارت برای A5 اندازه شده است</system:String>
+    <system:String x:Key="RefPhysicians.PrintSmall">چاپگر معمولی (کاغذ A6)</system:String>
+    <system:String x:Key="RefPhysicians.PrintSmallTip">صفحهٔ چاپ ویندوز با کاغذ A6 باز می‌شود؛ کارت برای A6 اندازه شده است</system:String>
+    <system:String x:Key="RefPhysicians.PrintThermal">چاپگر حرارتی (رسید)</system:String>
+    <system:String x:Key="RefPhysicians.PrintThermalTip">با تنظیمات «چاپ رسید» روی چاپگر رسید همین کمپیوتر چاپ می‌شود</system:String>
 
     <system:String x:Key="Nav.Invoices">فاکتورها</system:String>
     <system:String x:Key="Invoices.Title">فاکتورها</system:String>
@@ -787,6 +799,8 @@
     <system:String x:Key="ClinicSettings.ChooseLogo">انتخاب لوگو…</system:String>
     <system:String x:Key="ClinicSettings.RemoveLogo">حذف لوگو</system:String>
     <system:String x:Key="ClinicSettings.LogoHint">تصویر PNG یا JPEG تا ۳۰۰ کیلوبایت. در کنار نام کلینیک و روی راپورها و رسیدهای چاپی نشان داده می‌شود.</system:String>
+    <system:String x:Key="ClinicSettings.LogoIncludesName">لوگوی من نام کلینیک را دارد</system:String>
+    <system:String x:Key="ClinicSettings.LogoIncludesNameHint">اگر لوگو نام کلینیک را (به انگلیسی، دری یا هر دو) نشان می‌دهد، این گزینه را علامت بزنید. در این صورت راپورها، رسیدهای A5/A6 و کارت داکتر، لوگو را بزرگ‌تر نشان می‌دهند و نام را دوباره تایپ نمی‌کنند. چاپگر کوچک رسید همچنان نام را به شکل نوشته چاپ می‌کند. با دکمهٔ ذخیره اعمال می‌شود.</system:String>
     <system:String x:Key="ClinicSettings.Save">ذخیره</system:String>
     <system:String x:Key="ClinicSettings.Saved">ذخیره شد. این کمپیوتر همین حالا به‌روز شد؛ کمپیوترهای دیگر ظرف چند دقیقه به‌روز می‌شوند.</system:String>
     <system:String x:Key="ClinicSettings.NameRequired">نام کلینیک را به انگلیسی وارد کنید.</system:String>

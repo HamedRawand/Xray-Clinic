@@ -31,6 +31,9 @@ public class ClinicProfile
     [MaxLength(30)]
     public string? LogoContentType { get; set; }
 
+    // True when the uploaded logo already shows the clinic's name (a wordmark): paper printouts then leave out the typed names.
+    public bool LogoIncludesName { get; set; }
+
     public bool IsConfigured { get; set; }
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

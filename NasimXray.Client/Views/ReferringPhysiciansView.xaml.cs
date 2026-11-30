@@ -32,6 +32,16 @@ public partial class ReferringPhysiciansView : UserControl
         }
     }
 
+    // The Print button works on the selected row.
+    private void Grid_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        PrintButton.IsEnabled = Grid.SelectedItem is ReferringPhysicianDto;
+
+    private void Print_Click(object sender, RoutedEventArgs e)
+    {
+        if (Grid.SelectedItem is ReferringPhysicianDto physician)
+            PhysicianPrinter.ShowPrintMenu(PrintButton, Window.GetWindow(this), physician);
+    }
+
     private async void New_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new ReferringPhysicianEditDialog(_apiClient) { Owner = Window.GetWindow(this) };

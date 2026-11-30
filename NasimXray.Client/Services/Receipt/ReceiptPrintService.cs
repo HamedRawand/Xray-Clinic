@@ -10,6 +10,10 @@ public static class ReceiptPrintService
     public static void PrintReceipt(Window? owner, InvoiceDto invoice) =>
         Run(owner, settings => ReceiptPrinter.PrintReceipt(invoice, settings), isTest: false);
 
+    // A referring physician's details on this PC's receipt printer (same setup as the receipts).
+    public static void PrintPhysician(Window? owner, NasimXray.Shared.Dtos.ReferringPhysicians.ReferringPhysicianDto physician) =>
+        Run(owner, settings => ReceiptPrinter.PrintPhysician(physician, settings), isTest: false);
+
     public static void PrintTest(Window? owner, ReceiptPrintSettings settings) =>
         Run(owner, _ => ReceiptPrinter.PrintTest(settings), isTest: true, settings);
 

@@ -529,7 +529,7 @@ public partial class CheckInWindow : Window
     private void Print_Click(object sender, RoutedEventArgs e)
     {
         if (_result?.Invoice is null) return;
-        ReceiptPrintService.PrintReceipt(this, _result.Invoice);
+        InvoicePrinter.ShowPrintMenu(PrintButton, this, _result.Invoice);
     }
 
     private void OpenPatient_Click(object sender, RoutedEventArgs e)

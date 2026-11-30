@@ -48,16 +48,22 @@ public static class ReceiptPrinter
     }
 
     public static ReceiptPrintResult PrintReceipt(InvoiceDto invoice, ReceiptPrintSettings settings) =>
-        Print(invoice, settings, testNote: null);
+        PrintBlocks($"Receipt {invoice.Id}", settings, (s, width, isDari) => ReceiptBuilder.Build(invoice, s, width, isDari));
+
+    // A referring physician's details on the same roll, with the same printer, paper width, margins and font as the receipts.
+    public static ReceiptPrintResult PrintPhysician(NasimXray.Shared.Dtos.ReferringPhysicians.ReferringPhysicianDto physician, ReceiptPrintSettings settings) =>
+        PrintBlocks(physician.Name, settings, (s, width, isDari) => ReceiptBuilder.BuildPhysician(physician, s, width, isDari));
 
     public static ReceiptPrintResult PrintTest(ReceiptPrintSettings settings)
     {
         var isDari = AppSession.Language == AppLanguage.Dari;
         var note = $"{settings.PrinterName}\n{settings.PaperWidthMm} mm paper, margins {settings.MarginMm:0.#} mm";
-        return Print(ReceiptBuilder.SampleInvoice(isDari), settings, note);
+        var sample = ReceiptBuilder.SampleInvoice(isDari);
+        return PrintBlocks($"Receipt {sample.Id}", settings, (s, width, dari) => ReceiptBuilder.Build(sample, s, width, dari, note));
     }
 
-    private static ReceiptPrintResult Print(InvoiceDto invoice, ReceiptPrintSettings settings, string? testNote)
+    // build: makes the blocks to print for a given content width (and language); used to measure and to paginate.
+    private static ReceiptPrintResult PrintBlocks(string jobTitle, ReceiptPrintSettings settings, Func<ReceiptPrintSettings, double, bool, List<FrameworkElement>> build)
     {
         settings = settings.Clone();
         settings.Normalize();
@@ -74,7 +80,7 @@ public static class ReceiptPrinter
             using var queue = FindQueue(settings.PrinterName)
                 ?? throw new ReceiptPrintException(ReceiptPrintFailure.PrinterMissing, $"Printer '{settings.PrinterName}' is not installed on this PC.");
 
-            var layout = PlanLayout(queue, invoice, settings, isDari, testNote);
+            var layout = PlanLayout(queue, settings, isDari, build);
             paperWidthIgnored = !layout.PaperWidthHonoured;
             if (paperWidthIgnored)
                 Log.Warning("Printer {Printer} did not accept a {Width} mm receipt page; printing on its own page size {Page}",
@@ -82,9 +88,9 @@ public static class ReceiptPrinter
 
             for (var copy = 0; copy < settings.Copies; copy++)
             {
-                var paginator = new ReceiptPaginator(layout, () => ReceiptBuilder.Build(invoice, settings, layout.ContentWidth, isDari, testNote));
+                var paginator = new ReceiptPaginator(layout, () => build(settings, layout.ContentWidth, isDari));
                 var dialog = new PrintDialog { PrintQueue = queue, PrintTicket = layout.Ticket };
-                dialog.PrintDocument(paginator, $"Receipt {invoice.Id}");
+                dialog.PrintDocument(paginator, jobTitle);
 
                 // A separate raw job: most receipt printers cut when they receive it. Not every driver accepts raw jobs.
                 if (settings.AutoCut && !RawPrinter.TrySendCut(queue.FullName))
@@ -118,7 +124,7 @@ public static class ReceiptPrinter
 
     // Works out the page: the width of the roll, the length of this receipt, and the area the printer can really reach
     // (thermal printers cannot print under the paper guides, so an 80 mm roll is often 72 mm wide in practice).
-    private static Layout PlanLayout(PrintQueue queue, InvoiceDto invoice, ReceiptPrintSettings settings, bool isDari, string? testNote)
+    private static Layout PlanLayout(PrintQueue queue, ReceiptPrintSettings settings, bool isDari, Func<ReceiptPrintSettings, double, bool, List<FrameworkElement>> build)
     {
         var paperWidth = ReceiptBuilder.MmToDip(settings.PaperWidthMm);
         var margin = ReceiptBuilder.MmToDip(settings.MarginMm);
@@ -136,7 +142,7 @@ public static class ReceiptPrinter
         var contentWidth = Math.Max(ReceiptBuilder.MmToDip(20), right - left);
 
         // Second pass: measure the receipt at that width and ask for a page exactly that long.
-        var heights = MeasureBlocks(ReceiptBuilder.Build(invoice, settings, contentWidth, isDari, testNote), contentWidth);
+        var heights = MeasureBlocks(build(settings, contentWidth, isDari), contentWidth);
         var top = margin;
         var bottom = margin;
         var needed = Math.Max(minHeight, Math.Ceiling(top + heights.Sum() + bottom));

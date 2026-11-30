@@ -5,7 +5,7 @@
         xmlns:shared="clr-namespace:NasimXray.Client.Views.Shared"
         x:Name="RootWindow"
         Title="{DynamicResource PatientEdit.NewTitle}"
-        Height="480" Width="420"
+        SizeToContent="Height" Width="420"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         FlowDirection="{Binding Source={x:Static helpers:AppSessionProxy.Instance}, Path=FlowDirection}">
     <Border Style="{StaticResource CardBorder}" Margin="16">

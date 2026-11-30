@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:helpers="clr-namespace:NasimXray.Client.Helpers"
         Title="{DynamicResource RefPhysicians.New}"
-        Height="380" Width="400"
+        SizeToContent="Height" Width="400"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         FlowDirection="{Binding Source={x:Static helpers:AppSessionProxy.Instance}, Path=FlowDirection}">
     <Border Style="{StaticResource CardBorder}" Margin="16">
@@ -20,17 +20,27 @@
                        Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
             <TextBox x:Name="PhoneBox" Style="{StaticResource ModernTextBox}" Margin="0,0,0,12" FlowDirection="LeftToRight"/>
 
+            <TextBlock Text="{DynamicResource RefPhysicians.Address}" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+            <TextBox x:Name="AddressBox" Style="{StaticResource ModernTextBox}" Height="66" MaxLength="300" Margin="0,0,0,12"
+                     TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" Padding="10,8"
+                     VerticalScrollBarVisibility="Auto"/>
+
             <CheckBox x:Name="ActiveBox" Content="{DynamicResource ExamTypes.Active}" IsChecked="True" Margin="0,0,0,4"/>
 
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}"
                        FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                <Button Content="{DynamicResource PatientEdit.Cancel}" Style="{StaticResource SecondaryButton}"
-                        Margin="0,0,8,0" IsCancel="True"/>
-                <Button Content="{DynamicResource PatientEdit.Save}" Style="{StaticResource PrimaryButton}"
-                        Click="Save_Click"/>
-            </StackPanel>
+            <Grid Margin="0,20,0,0">
+                <Button x:Name="PrintButton" Content="{DynamicResource RefPhysicians.Print}" Style="{StaticResource SecondaryButton}"
+                        HorizontalAlignment="Left" Click="Print_Click" ToolTip="{DynamicResource RefPhysicians.PrintTip}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="{DynamicResource PatientEdit.Cancel}" Style="{StaticResource SecondaryButton}"
+                            Margin="0,0,8,0" IsCancel="True"/>
+                    <Button Content="{DynamicResource PatientEdit.Save}" Style="{StaticResource PrimaryButton}"
+                            Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
         </StackPanel>
     </Border>
 </Window>

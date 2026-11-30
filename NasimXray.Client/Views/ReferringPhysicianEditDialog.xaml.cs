@@ -20,8 +20,37 @@ public partial class ReferringPhysicianEditDialog : Window
             NameBox.Text = existing.Name;
             ClinicBox.Text = existing.ClinicName;
             PhoneBox.Text = existing.PhoneNumber;
+            AddressBox.Text = existing.Address;
             ActiveBox.IsChecked = existing.IsActive;
         }
+    }
+
+    // What is typed in the form (saved or not).
+    private ReferringPhysicianUpsertRequest FormValues() => new()
+    {
+        Name = NameBox.Text.Trim(),
+        ClinicName = string.IsNullOrWhiteSpace(ClinicBox.Text) ? null : ClinicBox.Text.Trim(),
+        PhoneNumber = string.IsNullOrWhiteSpace(PhoneBox.Text) ? null : PhoneBox.Text.Trim(),
+        Address = string.IsNullOrWhiteSpace(AddressBox.Text) ? null : AddressBox.Text.Trim(),
+        IsActive = ActiveBox.IsChecked == true,
+    };
+
+    // Prints the details as they are in the form, so they can be checked before saving.
+    private void Print_Click(object sender, RoutedEventArgs e)
+    {
+        ErrorText.Visibility = Visibility.Collapsed;
+        if (string.IsNullOrWhiteSpace(NameBox.Text))
+        {
+            ShowError((string)FindResource("RefPhysicians.NameRequired"));
+            return;
+        }
+
+        var values = FormValues();
+        PhysicianPrinter.ShowPrintMenu(PrintButton, this, new ReferringPhysicianDto
+        {
+            Id = _id ?? 0, Name = values.Name, ClinicName = values.ClinicName, PhoneNumber = values.PhoneNumber,
+            Address = values.Address, IsActive = values.IsActive,
+        });
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -34,13 +63,7 @@ public partial class ReferringPhysicianEditDialog : Window
             return;
         }
 
-        var request = new ReferringPhysicianUpsertRequest
-        {
-            Name = NameBox.Text.Trim(),
-            ClinicName = string.IsNullOrWhiteSpace(ClinicBox.Text) ? null : ClinicBox.Text.Trim(),
-            PhoneNumber = string.IsNullOrWhiteSpace(PhoneBox.Text) ? null : PhoneBox.Text.Trim(),
-            IsActive = ActiveBox.IsChecked == true,
-        };
+        var request = FormValues();
 
         try
         {

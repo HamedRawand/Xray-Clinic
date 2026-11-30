@@ -13,12 +13,12 @@ namespace NasimXray.Client.Services;
 
 public static class PdfService
 {
-    private const string Accent = "#0E7490";
-    private const string BoxHeaderBg = "#E4E4E4";
-    private const string PatientBg = "#EBEBEB";
+    private const string Accent = PrintPalette.NavyHex;
+    private const string BoxHeaderBg = PrintPalette.TealTintHex;
+    private const string PatientBg = PrintPalette.TealTintHex;
     private const string DarkText = "#111111";
     private const string GrayText = "#555555";
-    private const string BoxBorder = "#999999";
+    private const string BoxBorder = PrintPalette.TealSoftHex;
 
     private static readonly PersianCalendar Pc = new();
 
@@ -66,6 +66,28 @@ public static class PdfService
 
         var contact = string.Join("  ·  ", new[] { profile?.Address, profile?.Phone, profile?.Email }
             .Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        // The logo already shows the clinic's name: the logo (larger) on the left, tagline and contact details on the right.
+        if (ClinicInfoService.LogoReplacesName && logo is { Length: > 0 })
+        {
+            container.Column(col =>
+            {
+                col.Item().Row(row =>
+                {
+                    row.ConstantItem(230).Height(70).AlignLeft().Image(logo).FitArea();
+                    row.RelativeItem().AlignRight().AlignMiddle().Column(details =>
+                    {
+                        if (!string.IsNullOrWhiteSpace(profile?.Tagline))
+                            details.Item().AlignRight().Text(profile!.Tagline).FontSize(10).Bold().FontColor(Accent);
+                        foreach (var line in new[] { profile?.Address, profile?.Phone, profile?.Email })
+                            if (!string.IsNullOrWhiteSpace(line))
+                                details.Item().AlignRight().Text(line!).FontSize(8.5f).FontColor(GrayText);
+                    });
+                });
+                col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(Accent);
+            });
+            return;
+        }
 
         container.Column(col =>
         {
@@ -180,7 +202,7 @@ public static class PdfService
     {
         container.PaddingTop(10).Column(col =>
         {
-            col.Item().LineHorizontal(0.5f).LineColor(BoxBorder);
+            col.Item().LineHorizontal(1f).LineColor(PrintPalette.TealHex);
             col.Item().PaddingTop(6).Row(row =>
             {
                 row.RelativeItem().Text(text =>

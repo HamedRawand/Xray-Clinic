@@ -49,6 +49,7 @@ public partial class ClinicSettingsView : UserControl
         AddressBox.Text = profile.Address;
         PhoneBox.Text = profile.Phone;
         EmailBox.Text = profile.Email;
+        LogoIncludesNameBox.IsChecked = profile.LogoIncludesName;
     }
 
     private void ShowLogo(byte[]? bytes)
@@ -79,6 +80,7 @@ public partial class ClinicSettingsView : UserControl
                 Address = AddressBox.Text,
                 Phone = PhoneBox.Text,
                 Email = EmailBox.Text,
+                LogoIncludesName = LogoIncludesNameBox.IsChecked == true,
                 RowVersion = _rowVersion,
             });
             _rowVersion = saved.RowVersion;

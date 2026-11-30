@@ -52,6 +52,7 @@ public class ClinicController(AppDbContext db, AuditService audit) : ControllerB
         profile.Address = Clean(request.Address);
         profile.Phone = Clean(request.Phone);
         profile.Email = Clean(request.Email);
+        profile.LogoIncludesName = request.LogoIncludesName;
         profile.IsConfigured = true;
         profile.UpdatedAt = DateTime.UtcNow;
 
@@ -145,6 +146,7 @@ public class ClinicController(AppDbContext db, AuditService audit) : ControllerB
         Phone = p.Phone,
         Email = p.Email,
         HasLogo = p.LogoData is { Length: > 0 },
+        LogoIncludesName = p.LogoIncludesName,
         Version = p.UpdatedAt.Ticks,
         IsConfigured = p.IsConfigured,
         RowVersion = p.RowVersion,

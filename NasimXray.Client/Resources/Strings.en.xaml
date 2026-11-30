@@ -141,6 +141,18 @@
     <system:String x:Key="RefPhysicians.Clinic">Clinic</system:String>
     <system:String x:Key="RefPhysicians.Phone">Phone</system:String>
     <system:String x:Key="RefPhysicians.NameRequired">Name is required.</system:String>
+    <system:String x:Key="RefPhysicians.Address">Address</system:String>
+    <system:String x:Key="RefPhysicians.Print">Print</system:String>
+    <system:String x:Key="RefPhysicians.PrintTip">Print the selected physician's details (name, clinic, phone, address) as a reference for a patient</system:String>
+    <system:String x:Key="RefPhysicians.PrintTitle">Referring physician</system:String>
+    <system:String x:Key="RefPhysicians.PrintedOn">Printed on</system:String>
+    <system:String x:Key="RefPhysicians.PrintFailed">The details could not be printed. Check that a printer is installed and try again.</system:String>
+    <system:String x:Key="RefPhysicians.PrintNormal">Normal printer (A5 paper)</system:String>
+    <system:String x:Key="RefPhysicians.PrintNormalTip">Opens the Windows print window with A5 paper chosen; the card is sized for A5</system:String>
+    <system:String x:Key="RefPhysicians.PrintSmall">Normal printer (A6 paper)</system:String>
+    <system:String x:Key="RefPhysicians.PrintSmallTip">Opens the Windows print window with A6 paper chosen; the card is sized for A6</system:String>
+    <system:String x:Key="RefPhysicians.PrintThermal">Thermal printer (receipt)</system:String>
+    <system:String x:Key="RefPhysicians.PrintThermalTip">Prints on this PC's receipt printer with the settings from Receipt Printing</system:String>
 
     <system:String x:Key="Nav.Invoices">Invoices</system:String>
     <system:String x:Key="Invoices.Title">Invoices</system:String>
@@ -517,6 +529,8 @@
     <system:String x:Key="ClinicSettings.ChooseLogo">Choose logo…</system:String>
     <system:String x:Key="ClinicSettings.RemoveLogo">Remove logo</system:String>
     <system:String x:Key="ClinicSettings.LogoHint">PNG or JPEG, up to 300 KB. Shown next to the clinic name and on printed reports and receipts.</system:String>
+    <system:String x:Key="ClinicSettings.LogoIncludesName">My logo already includes the clinic name</system:String>
+    <system:String x:Key="ClinicSettings.LogoIncludesNameHint">Tick this if the logo shows the name (in English, Dari or both). Printed reports, A5/A6 invoices and the physician card then show the logo larger and do not type the name again. The small receipt printer still prints the name as text. Applied with the Save button.</system:String>
     <system:String x:Key="ClinicSettings.Save">Save</system:String>
     <system:String x:Key="ClinicSettings.Saved">Saved. This PC is updated now; the other PCs update within a couple of minutes.</system:String>
     <system:String x:Key="ClinicSettings.NameRequired">Enter the clinic name in English.</system:String>

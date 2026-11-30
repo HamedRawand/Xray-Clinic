@@ -143,7 +143,7 @@ public partial class InvoiceDetailWindow : Window
     private void PrintReceipt_Click(object sender, RoutedEventArgs e)
     {
         if (_invoice is null) return;
-        ReceiptPrintService.PrintReceipt(this, _invoice);
+        InvoicePrinter.ShowPrintMenu(PrintReceiptButton, this, _invoice);
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
