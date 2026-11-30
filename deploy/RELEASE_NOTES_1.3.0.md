@@ -1,6 +1,6 @@
 # Release 1.3.0 — client `client-v1.3.0` and server `server-v1.3.0`
 
-PREPARED 2026-12-01 (not yet published). Update the **server first**, then the clients (the new client needs the new server).
+PUBLISHED 2026-12-01 (`git push` b63bf78; releases `server-v1.3.0` then `client-v1.3.0`, non-draft, installers attached in a second step; GitHub asset digests equal the SHA-256 values below). Update the **server first**, then the clients (the new client needs the new server).
 
 ## Release notes text (for `client-v1.3.0`)
 
