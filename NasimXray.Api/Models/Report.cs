@@ -10,6 +10,11 @@ public class Report
     public string? Findings { get; set; }
     public string? Impression { get; set; }
 
+    // The formatted body as sanitised FlowDocument XAML, plus page margins/orientation as JSON. Findings holds the same
+    // text without formatting (search, old consumers); reports written before the editor only have Findings/Impression.
+    public string? ContentXaml { get; set; }
+    public string? LayoutJson { get; set; }
+
     public int ReportedById { get; set; }
     public User ReportedBy { get; set; } = null!;
 

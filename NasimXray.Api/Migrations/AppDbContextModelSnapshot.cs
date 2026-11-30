@@ -297,9 +297,24 @@ namespace NasimXray.Api.Migrations
                     b.Property<decimal>("Total")
                         .HasColumnType("numeric(10,2)");
 
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("VoidedById")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("VoidedLinesJson")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("VoidedById");
 
                     b.ToTable("Invoices");
                 });
@@ -412,6 +427,9 @@ namespace NasimXray.Api.Migrations
                     b.Property<int>("InvoiceId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsRefund")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Method")
                         .HasColumnType("integer");
 
@@ -498,6 +516,9 @@ namespace NasimXray.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ContentXaml")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -518,6 +539,9 @@ namespace NasimXray.Api.Migrations
 
                     b.Property<bool>("IsFinalized")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("LayoutJson")
+                        .HasColumnType("text");
 
                     b.Property<int>("ReportedById")
                         .HasColumnType("integer");
@@ -556,6 +580,9 @@ namespace NasimXray.Api.Migrations
 
                     b.Property<int>("AmendedById")
                         .HasColumnType("integer");
+
+                    b.Property<string>("PreviousContentXaml")
+                        .HasColumnType("text");
 
                     b.Property<string>("PreviousFindings")
                         .HasColumnType("text");
@@ -604,6 +631,60 @@ namespace NasimXray.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("ReportMeasurements");
+                });
+
+            modelBuilder.Entity("NasimXray.Api.Models.ReportTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BuiltInKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ContentXaml")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsShared")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LayoutJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuiltInKey")
+                        .IsUnique()
+                        .HasFilter("\"BuiltInKey\" IS NOT NULL");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("ReportTemplates");
                 });
 
             modelBuilder.Entity("NasimXray.Api.Models.User", b =>
@@ -732,7 +813,14 @@ namespace NasimXray.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("NasimXray.Api.Models.User", "VoidedBy")
+                        .WithMany()
+                        .HasForeignKey("VoidedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Patient");
+
+                    b.Navigation("VoidedBy");
                 });
 
             modelBuilder.Entity("NasimXray.Api.Models.MeasurementFieldDefinition", b =>
@@ -838,6 +926,17 @@ namespace NasimXray.Api.Migrations
                     b.Navigation("FieldDefinition");
 
                     b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("NasimXray.Api.Models.ReportTemplate", b =>
+                {
+                    b.HasOne("NasimXray.Api.Models.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("NasimXray.Api.Models.User", b =>

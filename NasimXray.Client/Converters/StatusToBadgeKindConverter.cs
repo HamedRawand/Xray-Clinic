@@ -18,6 +18,7 @@ public class StatusToBadgeKindConverter : IValueConverter
             "Unpaid" => "Danger",
             "PartiallyPaid" => "Warn",
             "Paid" => "Ok",
+            "Voided" => "Neutral",
             _ => "Neutral",
         };
 

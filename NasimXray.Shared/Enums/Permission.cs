@@ -31,4 +31,7 @@ public enum Permission
 
     // Edit the clinic's name, contact details and logo. Appended last (see ApplyDiscount).
     ManageClinicSettings,
+
+    // Void an invoice (cancel it after it was issued) and refund what was paid. Appended last (see ApplyDiscount).
+    VoidInvoice,
 }

@@ -107,12 +107,12 @@ public static class ExcelExportService
         var last = invoices.Count + 1;
         var totalRow = last + 1;
         sheet.Cell(totalRow, 1).Value = Res("Stats.Col.Total");
-        // Static values (not formulas) so previewers that don't recalculate still show the totals.
-        sheet.Cell(totalRow, 6).Value = invoices.Sum(i => i.Lines.Sum(l => l.ListPrice));
-        sheet.Cell(totalRow, 7).Value = invoices.Sum(i => i.Lines.Sum(l => l.DiscountAmount));
-        sheet.Cell(totalRow, 8).Value = invoices.Sum(i => i.Total);
-        sheet.Cell(totalRow, 9).Value = invoices.Sum(i => i.AmountPaid);
-        sheet.Cell(totalRow, 10).Value = invoices.Sum(i => i.Balance);
+        // Static values (not formulas) so previewers that don't recalculate still show the totals. Voided invoices stay in the list but are not counted.
+        sheet.Cell(totalRow, 6).Value = invoices.Where(i => !i.IsVoided).Sum(i => i.Lines.Sum(l => l.ListPrice));
+        sheet.Cell(totalRow, 7).Value = invoices.Where(i => !i.IsVoided).Sum(i => i.Lines.Sum(l => l.DiscountAmount));
+        sheet.Cell(totalRow, 8).Value = invoices.Where(i => !i.IsVoided).Sum(i => i.Total);
+        sheet.Cell(totalRow, 9).Value = invoices.Where(i => !i.IsVoided).Sum(i => i.AmountPaid);
+        sheet.Cell(totalRow, 10).Value = invoices.Where(i => !i.IsVoided).Sum(i => i.Balance);
         var totals = sheet.Range(totalRow, 1, totalRow, 11);
         totals.Style.Font.Bold = true;
         totals.Style.Border.TopBorder = XLBorderStyleValues.Thin;

@@ -6,6 +6,7 @@ using NasimXray.Api.Models;
 using NasimXray.Api.Services;
 using NasimXray.Shared.Dtos.Reports;
 using NasimXray.Shared.Enums;
+using NasimXray.Shared.Reports;
 
 namespace NasimXray.Api.Controllers;
 
@@ -37,6 +38,9 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
         if (report is not null && report.IsFinalized)
             return BadRequest(new { message = "This report is finalized. Use Amend to change it." });
 
+        if (ValidateContent(request.ContentXaml, request.LayoutJson) is { } contentProblem)
+            return BadRequest(new { message = contentProblem });
+
         var validFieldIds = await db.MeasurementFieldDefinitions
             .Where(f => f.ExamTypeId == order.ExamTypeId)
             .Select(f => f.Id)
@@ -57,6 +61,8 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
 
         report.Findings = request.Findings;
         report.Impression = request.Impression;
+        report.ContentXaml = request.ContentXaml;
+        report.LayoutJson = request.LayoutJson;
         report.UpdatedAt = DateTime.UtcNow;
 
         UpsertMeasurements(report, request.Measurements);
@@ -70,7 +76,9 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
             return Conflict(new { message = "This report was changed by someone else. Reload and try again." });
         }
 
-        await audit.LogAsync(User.GetUserId(), "ReportSaved", nameof(Report), report.Id.ToString());
+        // Auto-save runs every half minute while a report is open; only deliberate saves belong in the audit log.
+        if (!request.AutoSave)
+            await audit.LogAsync(User.GetUserId(), "ReportSaved", nameof(Report), report.Id.ToString());
         return ToDto(await LoadReport(examOrderId) ?? report);
     }
 
@@ -113,6 +121,8 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
         if (report is null) return NotFound();
         if (!report.IsFinalized) return BadRequest(new { message = "Only a finalized report can be amended — use Save instead." });
         if (string.IsNullOrWhiteSpace(request.Reason)) return BadRequest(new { message = "A reason is required to amend a finalized report." });
+        if (ValidateContent(request.ContentXaml, request.LayoutJson) is { } contentProblem)
+            return BadRequest(new { message = contentProblem });
 
         var validFieldIds = await db.MeasurementFieldDefinitions
             .Where(f => f.ExamTypeId == report.ExamOrder.ExamTypeId)
@@ -129,12 +139,15 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
             ReportId = report.Id,
             PreviousFindings = report.Findings,
             PreviousImpression = report.Impression,
+            PreviousContentXaml = report.ContentXaml,
             Reason = request.Reason,
             AmendedById = userId,
         });
 
         report.Findings = request.Findings;
         report.Impression = request.Impression;
+        report.ContentXaml = request.ContentXaml;
+        report.LayoutJson = request.LayoutJson;
         report.UpdatedAt = DateTime.UtcNow;
         UpsertMeasurements(report, request.Measurements);
 
@@ -149,6 +162,15 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
 
         await audit.LogAsync(userId, "ReportAmended", nameof(Report), report.Id.ToString(), request.Reason);
         return ToDto(await LoadReport(examOrderId) ?? report);
+    }
+
+    // The formatted body is stored as FlowDocument XAML, which is code as much as data, so only whitelisted formatting
+    // is accepted (see ReportDocumentGuard). Returns the reason to refuse, or null when the content is fine.
+    internal static string? ValidateContent(string? contentXaml, string? layoutJson)
+    {
+        if (!ReportDocumentGuard.IsSafe(contentXaml, out var error)) return error;
+        if (layoutJson is { Length: > 500 }) return "The page settings are invalid.";
+        return null;
     }
 
     private void UpsertMeasurements(Report report, List<MeasurementValueRequest> values)
@@ -177,6 +199,8 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
         ExamOrderId = r.ExamOrderId,
         Findings = r.Findings,
         Impression = r.Impression,
+        ContentXaml = r.ContentXaml,
+        LayoutJson = r.LayoutJson,
         ReportedById = r.ReportedById,
         ReportedByName = r.ReportedBy.FullName,
         IsFinalized = r.IsFinalized,
@@ -199,6 +223,7 @@ public class ReportsController(AppDbContext db, AuditService audit) : Controller
             Id = a.Id,
             PreviousFindings = a.PreviousFindings,
             PreviousImpression = a.PreviousImpression,
+            PreviousContentXaml = a.PreviousContentXaml,
             Reason = a.Reason,
             AmendedByName = a.AmendedBy.FullName,
             AmendedAt = a.AmendedAt,

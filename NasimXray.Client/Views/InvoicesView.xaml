@@ -24,6 +24,7 @@
                         <ComboBoxItem Tag="Unpaid" Content="{DynamicResource InvoiceStatus.Unpaid}"/>
                         <ComboBoxItem Tag="PartiallyPaid" Content="{DynamicResource InvoiceStatus.PartiallyPaid}"/>
                         <ComboBoxItem Tag="Paid" Content="{DynamicResource InvoiceStatus.Paid}"/>
+                        <ComboBoxItem Tag="Voided" Content="{DynamicResource InvoiceStatus.Voided}"/>
                     </ComboBox>
                 </StackPanel>
                 <Button Content="{DynamicResource Stats.Export}" Style="{StaticResource SecondaryButton}"

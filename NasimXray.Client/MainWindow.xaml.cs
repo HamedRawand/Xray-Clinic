@@ -38,6 +38,8 @@ public partial class MainWindow : Window
         NavBackup.Visibility = SessionService.Can(Permission.ManageBackup) ? Visibility.Visible : Visibility.Collapsed;
 
         NavClinicSettings.Visibility = SessionService.Can(Permission.ManageClinicSettings) ? Visibility.Visible : Visibility.Collapsed;
+        // Whoever prints receipts (billing users) sets up the receipt printer of their own PC.
+        NavReceiptSettings.Visibility = SessionService.Can(Permission.ViewBilling) ? Visibility.Visible : Visibility.Collapsed;
 
         // Clinic identity: keep the name/logo current (other PCs may change it), and nudge an admin to set it up once.
         ClinicInfoService.Changed += UpdateSetupBanner;
@@ -94,12 +96,14 @@ public partial class MainWindow : Window
             AuditLogView => NavAuditLog,
             BackupView => NavBackup,
             ClinicSettingsView => NavClinicSettings,
+            ReceiptSettingsView => NavReceiptSettings,
             _ => null,
         };
         foreach (var button in new[]
                  {
                      NavDashboard, NavExams, NavStatistics, NavPatients, NavInvoices, NavExamTypes,
                      NavReferringPhysicians, NavUsers, NavCustomRoles, NavAuditLog, NavBackup, NavClinicSettings,
+                     NavReceiptSettings,
                  })
             button.Tag = button == active ? "Active" : null;
     }
@@ -145,6 +149,8 @@ public partial class MainWindow : Window
     private void NavAuditLog_Click(object sender, RoutedEventArgs e) => ShowContent(new AuditLogView(_apiClient));
 
     private void NavClinicSettings_Click(object sender, RoutedEventArgs e) => ShowContent(new ClinicSettingsView(_apiClient));
+
+    private void NavReceiptSettings_Click(object sender, RoutedEventArgs e) => ShowContent(new ReceiptSettingsView());
 
     private void SetupBanner_Click(object sender, RoutedEventArgs e) => ShowContent(new ClinicSettingsView(_apiClient));
 

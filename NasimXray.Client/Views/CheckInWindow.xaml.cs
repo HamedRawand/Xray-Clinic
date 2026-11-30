@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using NasimXray.Client.Helpers;
 using NasimXray.Client.Services;
+using NasimXray.Client.Services.Receipt;
 using NasimXray.Shared.Dtos.CheckIn;
 using NasimXray.Shared.Dtos.ExamTypes;
 using NasimXray.Shared.Dtos.Patients;
@@ -528,14 +529,7 @@ public partial class CheckInWindow : Window
     private void Print_Click(object sender, RoutedEventArgs e)
     {
         if (_result?.Invoice is null) return;
-        try
-        {
-            PdfService.GenerateAndOpenReceipt(_result.Invoice);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, Res("App.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        ReceiptPrintService.PrintReceipt(this, _result.Invoice);
     }
 
     private void OpenPatient_Click(object sender, RoutedEventArgs e)

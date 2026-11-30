@@ -282,6 +282,28 @@ public class ApiClient
     public Task<ReportDto> AmendReportAsync(int examOrderId, ReportAmendRequest request) =>
         SendAsync<ReportDto>(HttpMethod.Post, $"api/exam-orders/{examOrderId}/report/amend", request);
 
+    public Task<List<ReportTemplateDto>> GetReportTemplatesAsync() =>
+        SendAsync<List<ReportTemplateDto>>(HttpMethod.Get, "api/report-templates");
+
+    public Task<ReportTemplateDto> CreateReportTemplateAsync(ReportTemplateSaveRequest request) =>
+        SendAsync<ReportTemplateDto>(HttpMethod.Post, "api/report-templates", request);
+
+    public Task<ReportTemplateDto> UpdateReportTemplateAsync(int id, ReportTemplateSaveRequest request) =>
+        SendAsync<ReportTemplateDto>(HttpMethod.Put, $"api/report-templates/{id}", request);
+
+    // Customizing the program's built-in templates (shared with every PC of the clinic).
+    public Task<ReportTemplateDto> SaveBuiltInTemplateAsync(string key, ReportTemplateSaveRequest request) =>
+        SendAsync<ReportTemplateDto>(HttpMethod.Put, $"api/report-templates/built-in/{key}", request);
+
+    public Task RestoreBuiltInTemplateAsync(string key) =>
+        SendNoContentAsync(HttpMethod.Delete, $"api/report-templates/built-in/{key}");
+
+    public Task SetBuiltInTemplateHiddenAsync(string key, bool hidden) =>
+        SendNoContentAsync(HttpMethod.Put, $"api/report-templates/built-in/{key}/hidden?hidden={(hidden ? "true" : "false")}");
+
+    public Task DeleteReportTemplateAsync(int id) =>
+        SendNoContentAsync(HttpMethod.Delete, $"api/report-templates/{id}");
+
     // ── Billing ───────────────────────────────────────────────────────────
 
     public Task<InvoiceListResult> GetInvoicesAsync(int? patientId = null, string? search = null,
@@ -308,6 +330,9 @@ public class ApiClient
 
     public Task<InvoiceDto> CreateInvoiceAsync(InvoiceCreateRequest request) =>
         SendAsync<InvoiceDto>(HttpMethod.Post, "api/invoices", request);
+
+    public Task<InvoiceDto> VoidInvoiceAsync(int invoiceId, InvoiceVoidRequest request) =>
+        SendAsync<InvoiceDto>(HttpMethod.Post, $"api/invoices/{invoiceId}/void", request);
 
     public Task<InvoiceDto> RecordPaymentAsync(int invoiceId, PaymentCreateRequest request) =>
         SendAsync<InvoiceDto>(HttpMethod.Post, $"api/invoices/{invoiceId}/payments", request);

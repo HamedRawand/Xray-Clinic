@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ExamOrder> ExamOrders => Set<ExamOrder>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<ReportAmendment> ReportAmendments => Set<ReportAmendment>();
+    public DbSet<ReportTemplate> ReportTemplates => Set<ReportTemplate>();
     public DbSet<MeasurementFieldDefinition> MeasurementFieldDefinitions => Set<MeasurementFieldDefinition>();
     public DbSet<ReportMeasurement> ReportMeasurements => Set<ReportMeasurement>();
 
@@ -78,10 +79,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(r => r.FinalizedBy).WithMany().HasForeignKey(r => r.FinalizedById).OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<ReportTemplate>(e =>
+        {
+            e.Property(t => t.Name).HasMaxLength(150);
+            e.Property(t => t.Description).HasMaxLength(300);
+            e.HasOne(t => t.Owner).WithMany().HasForeignKey(t => t.OwnerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(t => t.OwnerId);
+            e.Property(t => t.BuiltInKey).HasMaxLength(40);
+            // One customization row per built-in template.
+            e.HasIndex(t => t.BuiltInKey).IsUnique().HasFilter("\"BuiltInKey\" IS NOT NULL");
+        });
+
         modelBuilder.Entity<ReportAmendment>(e =>
         {
             e.HasOne(a => a.Report).WithMany(r => r.Amendments).HasForeignKey(a => a.ReportId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(a => a.AmendedBy).WithMany().HasForeignKey(a => a.AmendedById).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Invoice>(e =>
+        {
+            e.HasOne(i => i.VoidedBy).WithMany().HasForeignKey(i => i.VoidedById).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Payment>(e =>

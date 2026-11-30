@@ -209,6 +209,13 @@
                         <TextBlock Text="{DynamicResource Nav.ClinicSettings}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Button x:Name="NavReceiptSettings" Style="{StaticResource NavButton}"
+                        HorizontalAlignment="Stretch" Margin="0,1" Click="NavReceiptSettings_Click" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="{StaticResource Icon.Printer}"/>
+                        <TextBlock Text="{DynamicResource Nav.ReceiptPrinting}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
             </ScrollViewer>
           </DockPanel>

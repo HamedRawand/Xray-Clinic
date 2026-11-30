@@ -1,0 +1,162 @@
+<UserControl x:Class="NasimXray.Client.Views.ReceiptSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="24,16">
+            <Grid>
+                <TextBlock Text="{DynamicResource ReceiptSettings.Title}" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="TestButton" Content="{DynamicResource ReceiptSettings.TestPrint}" Style="{StaticResource SecondaryButton}"
+                            Padding="22,0" Margin="0,0,8,0" Click="TestPrint_Click"/>
+                    <Button x:Name="SaveButton" Content="{DynamicResource ReceiptSettings.Save}" Style="{StaticResource PrimaryButton}"
+                            Padding="28,0" Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="24" MaxWidth="620" HorizontalAlignment="Left">
+
+                    <TextBlock Text="{DynamicResource ReceiptSettings.PerPcHint}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"/>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource ReceiptSettings.PrinterSection}" FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="{DynamicResource ReceiptSettings.Printer}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="PrinterBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                <Button Grid.Column="1" Content="{DynamicResource ReceiptSettings.RefreshPrinters}" Style="{StaticResource SecondaryButton}"
+                                        Padding="14,0" Margin="8,0,0,0" Click="RefreshPrinters_Click"/>
+                            </Grid>
+                            <TextBlock x:Name="PrinterHint" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"
+                                       Foreground="{DynamicResource TextMutedBrush}"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource ReceiptSettings.PaperWidth}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="PaperBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{DynamicResource ReceiptSettings.Margins}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="MarginBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="{DynamicResource ReceiptSettings.Copies}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="CopiesBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox x:Name="AutoCutCheck" Content="{DynamicResource ReceiptSettings.AutoCut}" Margin="0,16,0,2"
+                                      Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                            <TextBlock Text="{DynamicResource ReceiptSettings.AutoCutHint}" FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="22,0,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource ReceiptSettings.LookSection}" FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12"/>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource ReceiptSettings.FontSize}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="FontBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{DynamicResource ReceiptSettings.LineSpacing}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="SpacingBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource ReceiptSettings.HeaderAlign}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="HeaderAlignBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{DynamicResource ReceiptSettings.FooterAlign}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="FooterAlignBox" Style="{StaticResource ModernComboBox}" SelectionChanged="Setting_Changed"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox x:Name="LogoCheck" Content="{DynamicResource ReceiptSettings.ShowLogo}" Margin="0,0,0,12"
+                                      Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+
+                            <TextBlock Text="{DynamicResource ReceiptSettings.FooterMessage}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="FooterBox" Style="{StaticResource ModernTextBox}" MaxLength="160" Height="64"
+                                     TextWrapping="Wrap" AcceptsReturn="False" VerticalContentAlignment="Top" Padding="10,8"
+                                     TextChanged="Setting_Changed"/>
+                            <TextBlock Text="{DynamicResource ReceiptSettings.FooterHint}" FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="StatusText" FontSize="13" TextWrapping="Wrap" Visibility="Collapsed"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Live preview: the very same layout the printer receives, at the chosen paper width. -->
+            <Border Grid.Column="1" Width="400" Background="{DynamicResource PrimaryBrush}"
+                    BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1,0,0,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="20,16,20,8">
+                        <TextBlock Text="{DynamicResource ReceiptSettings.Preview}" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{DynamicResource ReceiptSettings.PreviewHint}" FontSize="11" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <Border x:Name="PaperHost" Background="White" HorizontalAlignment="Center" VerticalAlignment="Top" FlowDirection="LeftToRight"
+                                Margin="20,4,20,24" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.18" Color="#0F172A"/>
+                            </Border.Effect>
+                        </Border>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

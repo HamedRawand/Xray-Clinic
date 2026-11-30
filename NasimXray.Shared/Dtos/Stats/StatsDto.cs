@@ -20,6 +20,8 @@ public class MoneyTodayDto
     public decimal Card { get; set; }
     public decimal Other { get; set; }
     public decimal Invoiced { get; set; }
+    // Money handed back today by voiding invoices (already subtracted from Collected / Cash / Card / Other).
+    public decimal Refunded { get; set; }
     public decimal Discounts { get; set; }
     public int FreeExams { get; set; }
     // Unpaid balance across ALL invoices, not just today's.
@@ -61,6 +63,7 @@ public class StatsDayDto
 public class CashByUserDto
 {
     public string UserName { get; set; } = string.Empty;
+    // Number of payments received (refunds are not counted here, only subtracted from the amounts).
     public int Payments { get; set; }
     public decimal Cash { get; set; }
     public decimal Card { get; set; }
@@ -73,8 +76,10 @@ public class MoneySummaryDto
     // Value of invoiced / not-yet-invoiced exams performed in the period (current exam prices).
     public decimal Billed { get; set; }
     public decimal NotInvoiced { get; set; }
-    // Payments RECEIVED in the period, whatever date the exam was.
+    // Payments RECEIVED in the period, whatever date the exam was, minus refunds paid out in the period.
     public decimal Collected { get; set; }
+    // Refunds paid out in the period (already subtracted from Collected / Cash / Card / Other).
+    public decimal Refunded { get; set; }
     public decimal Cash { get; set; }
     public decimal Card { get; set; }
     public decimal Other { get; set; }

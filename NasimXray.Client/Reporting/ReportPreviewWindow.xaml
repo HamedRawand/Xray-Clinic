@@ -1,0 +1,32 @@
+<Window x:Class="NasimXray.Client.Reporting.ReportPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:NasimXray.Client.Helpers"
+        Title="{DynamicResource Rte.PreviewTitle}"
+        Width="1000" Height="780" MinWidth="640" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="{Binding Source={x:Static helpers:AppSessionProxy.Instance}, Path=FlowDirection}">
+    <DockPanel Background="{DynamicResource PrimaryBrush}">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource SeparatorBrush}"
+                BorderThickness="0,0,0,1" Padding="16,10">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Rte.PrintOn}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="PrintOnBox" Width="190" Height="30" VerticalContentAlignment="Center" SelectionChanged="PrintOn_Changed"/>
+                    <CheckBox x:Name="LetterheadCheck" Content="{DynamicResource Rte.ShowLetterhead}" IsChecked="True" VerticalAlignment="Center" Margin="14,0,0,0"
+                              Checked="Options_Changed" Unchecked="Options_Changed" ToolTip="{DynamicResource Rte.ShowLetterheadTip}"/>
+                    <TextBlock x:Name="StatusText" VerticalAlignment="Center" FontSize="12" Margin="16,0,0,0"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <CheckBox x:Name="BlackWhiteCheck" Content="{DynamicResource Rte.BlackWhite}" IsChecked="True" VerticalAlignment="Center"
+                              Margin="0,0,16,0" Checked="BlackWhite_Changed" Unchecked="BlackWhite_Changed" ToolTip="{DynamicResource Rte.BlackWhiteTip}"/>
+                    <Button x:Name="PdfButton" Content="{DynamicResource Rte.ExportPdf}" Style="{StaticResource SecondaryButton}" Padding="18,0" Margin="0,0,8,0" Click="ExportPdf_Click"/>
+                    <Button x:Name="PrintButton" Content="{DynamicResource Rte.Print}" Style="{StaticResource PrimaryButton}" Padding="24,0" Margin="0,0,8,0" Click="Print_Click"/>
+                    <Button Content="{DynamicResource Rte.Close}" Style="{StaticResource SecondaryButton}" Padding="18,0" Click="Close_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <DocumentViewer x:Name="Viewer" FlowDirection="LeftToRight"/>
+    </DockPanel>
+</Window>

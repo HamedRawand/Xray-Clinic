@@ -251,6 +251,8 @@ public partial class DashboardView : UserControl
             MoneyCards.Children.Add(StatCard("Icon.Payments", Tone.Green, "Dash.Collected", Currency.Format(m.Collected)));
             MoneyCards.Children.Add(StatCard("Icon.Invoices", Tone.Blue, "Dash.Invoiced", Currency.Format(m.Invoiced)));
             MoneyCards.Children.Add(StatCard("Icon.Wallet", Tone.Red, "Dash.Outstanding", Currency.Format(m.Outstanding)));
+            // Money handed back today (from voided invoices): Collected above is already net of it.
+            if (m.Refunded > 0) MoneyCards.Children.Add(StatCard("Icon.Payments", Tone.Red, "Dash.Refunded", Currency.Format(m.Refunded)));
             MoneyCards.Children.Add(StatCard("Icon.Tag", Tone.Amber, "Dash.Discounts", Currency.Format(m.Discounts),
                 sub: m.FreeExams > 0 ? string.Format(Res("Dash.FreeExamsSub"), m.FreeExams) : null));
 
@@ -261,7 +263,8 @@ public partial class DashboardView : UserControl
                 (Res("PaymentMethod.Card"), m.Card, "#3B82F6"),
                 (Res("PaymentMethod.Other"), m.Other, "#94A3B8"),
             };
-            SegmentBar(PaymentBar, mix.Select(x => (x.Item3, (double)x.Item2)));
+            // A method can be net negative on a day (cash refunded for an earlier day's payment): the bar only shows what is positive.
+            SegmentBar(PaymentBar, mix.Select(x => (x.Item3, Math.Max(0, (double)x.Item2))));
             foreach (var (label, amount, color) in mix.Where(x => x.Item2 > 0))
                 PaymentLegend.Children.Add(LegendItem(color, label, Currency.Format(amount)));
         }

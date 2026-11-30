@@ -17,6 +17,12 @@ public class ClientSettings
     // step this avoids). Null/empty means HTTPS to this server has not been trusted yet.
     public string? ServerCertificateThumbprint { get; set; }
 
+    // Receipt printer, paper width, fonts etc. for this PC (Receipt Printing screen).
+    public Receipt.ReceiptPrintSettings Receipt { get; set; } = new();
+
+    // Whether reports print on the program's own page or on the clinic's pre-printed letterhead paper, and its margins.
+    public Reporting.ReportPaperSettings ReportPaper { get; set; } = new();
+
     private static readonly string SettingsPath = Path.Combine(
         NasimXray.Shared.AppFolders.Resolve(Environment.SpecialFolder.LocalApplicationData), "client_settings.json");
 
@@ -33,6 +39,10 @@ public class ClientSettings
             // relative to it, so only scheme + host + port may remain.
             if (!string.IsNullOrWhiteSpace(settings.ServerBaseUrl))
                 settings.ServerBaseUrl = Helpers.ServerAddress.Normalize(settings.ServerBaseUrl) ?? settings.ServerBaseUrl;
+            settings.Receipt ??= new();
+            settings.Receipt.Normalize();
+            settings.ReportPaper ??= new();
+            settings.ReportPaper.Normalize();
             return settings;
         }
         catch

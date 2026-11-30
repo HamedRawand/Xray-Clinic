@@ -340,7 +340,7 @@ public class ExamOrdersController(AppDbContext db, AuditService audit, ClinicClo
             if (cancelReason.Length > 250)
                 return BadRequest(new { message = "The cancellation reason is too long (250 characters max)." });
             if (order.InvoiceId is not null)
-                return BadRequest(new { message = "This exam is already on an invoice, so it cannot be cancelled here." });
+                return BadRequest(new { message = "This exam is already on an invoice, so it cannot be cancelled here. Void the invoice first (Invoices → open it → Void invoice): you can cancel the exams at the same time." });
         }
 
         var previous = order.Status;

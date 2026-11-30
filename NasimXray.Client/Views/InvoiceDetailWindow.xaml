@@ -13,7 +13,10 @@
                 <TextBlock x:Name="PatientText" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="{DynamicResource InvoiceDetail.PrintReceipt}" Style="{StaticResource SecondaryButton}"
+                <Button x:Name="VoidButton" Content="{DynamicResource InvoiceDetail.Void}" Style="{StaticResource SecondaryButton}"
+                        Foreground="{DynamicResource DangerBrush}" BorderBrush="{DynamicResource DangerBrush}"
+                        Margin="0,0,8,0" Click="Void_Click" Visibility="Collapsed"/>
+                <Button x:Name="PrintReceiptButton" Content="{DynamicResource InvoiceDetail.PrintReceipt}" Style="{StaticResource SecondaryButton}"
                         Margin="0,0,8,0" Click="PrintReceipt_Click"/>
                 <Button Content="{DynamicResource PatientDetail.Close}" Style="{StaticResource SecondaryButton}" Click="Close_Click"/>
             </StackPanel>
@@ -21,6 +24,15 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
+                <Border x:Name="VoidedBanner" Visibility="Collapsed" Background="#FEE2E2" BorderBrush="{DynamicResource DangerBrush}"
+                        BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock x:Name="VoidedText" FontSize="12" TextWrapping="Wrap" Foreground="#7F1D1D"/>
+                        <TextBlock x:Name="VoidedRefundText" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Foreground="#7F1D1D" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                     <Grid>
                         <Grid.ColumnDefinitions>

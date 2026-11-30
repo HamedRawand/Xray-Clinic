@@ -10,6 +10,7 @@ public class ReportAmendment
     // Full snapshot of Findings/Impression before this amendment was applied.
     public string? PreviousFindings { get; set; }
     public string? PreviousImpression { get; set; }
+    public string? PreviousContentXaml { get; set; }
 
     public string Reason { get; set; } = string.Empty;
 

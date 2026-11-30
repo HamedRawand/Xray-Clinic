@@ -60,19 +60,21 @@ public class StatsController(AppDbContext db, ClinicClock clock) : ControllerBas
         {
             var payments = await db.Payments.AsNoTracking()
                 .Where(p => p.Timestamp >= startUtc && p.Timestamp < endUtc)
-                .Select(p => new { p.Amount, p.Method }).ToListAsync();
+                .Select(p => new { p.Amount, p.Method, p.IsRefund }).ToListAsync();
 
             dto.Money = new MoneyTodayDto
             {
+                // Refunds are negative payments: Collected and the per-method figures are net of money handed back.
                 Collected = payments.Sum(p => p.Amount),
+                Refunded = -payments.Where(p => p.IsRefund).Sum(p => p.Amount),
                 Cash = payments.Where(p => p.Method == PaymentMethod.Cash).Sum(p => p.Amount),
                 Card = payments.Where(p => p.Method == PaymentMethod.Card).Sum(p => p.Amount),
                 Other = payments.Where(p => p.Method == PaymentMethod.Other).Sum(p => p.Amount),
                 Discounts = active.Sum(e => e.DiscountAmount),
                 FreeExams = active.Count(e => e.DiscountAmount > 0 && e.Price - e.DiscountAmount == 0),
-                Invoiced = await db.Invoices.Where(i => i.CreatedAt >= startUtc && i.CreatedAt < endUtc)
+                Invoiced = await db.Invoices.Where(i => i.CreatedAt >= startUtc && i.CreatedAt < endUtc && i.Status != InvoiceStatus.Voided)
                     .SumAsync(i => (decimal?)i.Total) ?? 0,
-                Outstanding = await db.Invoices.Where(i => i.Status != InvoiceStatus.Paid)
+                Outstanding = await db.Invoices.Where(i => i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Voided)
                     .SumAsync(i => (decimal?)(i.Total - i.Payments.Sum(p => p.Amount))) ?? 0,
             };
         }
@@ -161,7 +163,7 @@ public class StatsController(AppDbContext db, ClinicClock clock) : ControllerBas
         var paymentRows = money
             ? await db.Payments.AsNoTracking()
                 .Where(p => p.Timestamp >= startUtc && p.Timestamp < endUtc)
-                .Select(p => new { p.Timestamp, p.Amount, p.Method, UserName = p.ReceivedBy.FullName })
+                .Select(p => new { p.Timestamp, p.Amount, p.Method, p.IsRefund, UserName = p.ReceivedBy.FullName })
                 .ToListAsync()
             : null;
         var collectedByDay = paymentRows?.GroupBy(p => clock.LocalDate(p.Timestamp))
@@ -183,6 +185,7 @@ public class StatsController(AppDbContext db, ClinicClock clock) : ControllerBas
                 Billed = active.Where(e => e.InvoiceId != null).Sum(e => e.Price - e.DiscountAmount),
                 NotInvoiced = active.Where(e => e.InvoiceId == null).Sum(e => e.Price - e.DiscountAmount),
                 Collected = paymentRows.Sum(p => p.Amount),
+                Refunded = -paymentRows.Where(p => p.IsRefund).Sum(p => p.Amount),
                 Cash = paymentRows.Where(p => p.Method == PaymentMethod.Cash).Sum(p => p.Amount),
                 Card = paymentRows.Where(p => p.Method == PaymentMethod.Card).Sum(p => p.Amount),
                 Other = paymentRows.Where(p => p.Method == PaymentMethod.Other).Sum(p => p.Amount),
@@ -204,7 +207,7 @@ public class StatsController(AppDbContext db, ClinicClock clock) : ControllerBas
                 .Select(g => new CashByUserDto
                 {
                     UserName = g.Key,
-                    Payments = g.Count(),
+                    Payments = g.Count(p => !p.IsRefund),
                     Cash = g.Where(p => p.Method == PaymentMethod.Cash).Sum(p => p.Amount),
                     Card = g.Where(p => p.Method == PaymentMethod.Card).Sum(p => p.Amount),
                     Other = g.Where(p => p.Method == PaymentMethod.Other).Sum(p => p.Amount),

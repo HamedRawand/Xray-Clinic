@@ -2,6 +2,7 @@ using NasimXray.Shared;
 using System.Windows;
 using System.Windows.Controls;
 using NasimXray.Client.Services;
+using NasimXray.Client.Services.Receipt;
 using NasimXray.Shared.Dtos.Billing;
 
 namespace NasimXray.Client.Views;
@@ -74,9 +75,22 @@ public partial class InvoiceDetailWindow : Window
             LinesPanel.Items.Add(row);
         }
 
-        var isFullyPaid = _invoice.Balance <= 0;
+        // A voided invoice is a record only: no payments, no receipt, no second void; a banner says what happened.
+        var voided = _invoice.IsVoided;
+        VoidedBanner.Visibility = voided ? Visibility.Visible : Visibility.Collapsed;
+        if (voided)
+        {
+            VoidedText.Text = string.Format((string)FindResource("InvoiceDetail.VoidedFormat"),
+                _invoice.VoidedAt is { } at ? Helpers.CalendarFormat.Format(at, "datetime") : "—", _invoice.VoidedByName ?? "—", _invoice.VoidReason);
+            VoidedRefundText.Text = string.Format((string)FindResource("InvoiceDetail.VoidedRefund"), Currency.Format(_invoice.Refunded));
+            VoidedRefundText.Visibility = _invoice.Refunded > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        VoidButton.Visibility = !voided && SessionService.Can(NasimXray.Shared.Enums.Permission.VoidInvoice) ? Visibility.Visible : Visibility.Collapsed;
+        PrintReceiptButton.Visibility = voided ? Visibility.Collapsed : Visibility.Visible;
+
+        var isFullyPaid = _invoice.Balance <= 0 && !voided;
         FullyPaidText.Visibility = isFullyPaid ? Visibility.Visible : Visibility.Collapsed;
-        RecordPaymentButton.Visibility = isFullyPaid || !SessionService.Can(NasimXray.Shared.Enums.Permission.ProcessPayment) ? Visibility.Collapsed : Visibility.Visible;
+        RecordPaymentButton.Visibility = voided || isFullyPaid || !SessionService.Can(NasimXray.Shared.Enums.Permission.ProcessPayment) ? Visibility.Collapsed : Visibility.Visible;
         NoPaymentsText.Visibility = _invoice.Payments.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         PaymentsPanel.Items.Clear();
@@ -88,15 +102,17 @@ public partial class InvoiceDetailWindow : Window
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var methodKey = $"PaymentMethod.{payment.Method}";
+            // A refund is a negative payment: shown in red with its own label.
+            var kind = payment.IsRefund ? $"{(string)FindResource("InvoiceDetail.RefundLabel")} — " : string.Empty;
             var info = new TextBlock
             {
-                Text = $"{Helpers.CalendarFormat.Format(payment.Timestamp, "datetime")} — {(string)FindResource(methodKey)} — {payment.ReceivedByName}",
+                Text = $"{Helpers.CalendarFormat.Format(payment.Timestamp, "datetime")} — {kind}{(string)FindResource(methodKey)} — {payment.ReceivedByName}",
                 FontSize = 11, Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
             };
             var amount = new TextBlock
             {
                 Text = Currency.Format(payment.Amount), FontSize = 12, FontWeight = FontWeights.SemiBold,
-                Foreground = (System.Windows.Media.Brush)FindResource("SuccessBrush"),
+                Foreground = (System.Windows.Media.Brush)FindResource(payment.IsRefund ? "DangerBrush" : "SuccessBrush"),
             };
             Grid.SetColumn(amount, 2);
             row.Children.Add(info);
@@ -113,17 +129,21 @@ public partial class InvoiceDetailWindow : Window
             await LoadAsync();
     }
 
+    private void Void_Click(object sender, RoutedEventArgs e)
+    {
+        if (_invoice is null) return;
+        var dialog = new VoidInvoiceDialog(_apiClient, _invoice) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.Result is { } voided)
+        {
+            _invoice = voided;
+            Render();
+        }
+    }
+
     private void PrintReceipt_Click(object sender, RoutedEventArgs e)
     {
         if (_invoice is null) return;
-        try
-        {
-            PdfService.GenerateAndOpenReceipt(_invoice);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, (string)FindResource("App.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        ReceiptPrintService.PrintReceipt(this, _invoice);
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

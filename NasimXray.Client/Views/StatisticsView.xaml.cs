@@ -141,6 +141,7 @@ public partial class StatisticsView : UserControl
             AddCard("Stats.Billed", Currency.Format(m.Billed));
             AddCard("Stats.NotInvoiced", Currency.Format(m.NotInvoiced));
             AddCard("Stats.Collected", Currency.Format(m.Collected));
+            if (m.Refunded > 0) AddCard("Stats.Refunded", Currency.Format(m.Refunded));
             AddCard("Stats.Discounts", Currency.Format(m.Discounts));
             AddCard("Stats.DiscountedExams", m.DiscountedExams.ToString());
             AddCard("Stats.FreeExams", m.FreeExams.ToString());

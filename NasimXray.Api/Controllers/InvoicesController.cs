@@ -1,3 +1,4 @@
+using System.Text.Json;
 using NasimXray.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,12 +28,15 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
         var total = await query.CountAsync();
         var (currentPage, size) = Paging.Normalize(page, pageSize, total);
 
-        // Footer sums cover the whole filtered set, not only the visible page.
-        var sumTotal = await query.SumAsync(i => (decimal?)i.Total) ?? 0m;
-        var sumPaid = await query.SelectMany(i => i.Payments).SumAsync(p => (decimal?)p.Amount) ?? 0m;
+        // Footer sums cover the whole filtered set, not only the visible page. A voided invoice no longer counts
+        // (its payments were refunded, so they net to zero anyway).
+        var counted = query.Where(i => i.Status != InvoiceStatus.Voided);
+        var sumTotal = await counted.SumAsync(i => (decimal?)i.Total) ?? 0m;
+        var sumPaid = await counted.SelectMany(i => i.Payments).SumAsync(p => (decimal?)p.Amount) ?? 0m;
 
         var list = await query
             .Include(i => i.Patient)
+            .Include(i => i.VoidedBy)
             .Include(i => i.ExamOrders).ThenInclude(o => o.ExamType)
             .Include(i => i.Payments).ThenInclude(p => p.ReceivedBy)
             .OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id)
@@ -59,6 +63,7 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
     {
         var list = await ApplyFilters(db.Invoices.AsNoTracking(), patientId, search, status)
             .Include(i => i.Patient)
+            .Include(i => i.VoidedBy)
             .Include(i => i.ExamOrders).ThenInclude(o => o.ExamType)
             .Include(i => i.Payments).ThenInclude(p => p.ReceivedBy)
             .OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id)
@@ -139,6 +144,7 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
     {
         var invoice = await db.Invoices.Include(i => i.Payments).FirstOrDefaultAsync(i => i.Id == id);
         if (invoice is null) return NotFound();
+        if (invoice.Status == InvoiceStatus.Voided) return BadRequest(new { message = "This invoice was voided, so it cannot take payments." });
         if (request.Amount <= 0) return BadRequest(new { message = "Payment amount must be greater than zero." });
 
         var alreadyPaid = invoice.Payments.Sum(p => p.Amount);
@@ -166,15 +172,120 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
         return ToDto((await LoadInvoice(id))!);
     }
 
+    // ---- voiding ------------------------------------------------------------------------------------------------------
+    // Cancels an invoice after it was issued: the invoice stays on record as Voided, whatever was paid is refunded
+    // (recorded as negative payments, so the day's cash figures net them), and its exams go back to "not invoiced"
+    // (optionally also cancelling the ones that are still Pending / In progress). One transaction, fully audited.
+    [HttpPost("{id}/void")]
+    [Authorize(Policy = nameof(Permission.VoidInvoice))]
+    public async Task<ActionResult<InvoiceDto>> Void(int id, InvoiceVoidRequest request)
+    {
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason)) return BadRequest(new { message = "A reason is required to void an invoice." });
+        if (reason.Length > 250) return BadRequest(new { message = "The reason is too long (250 characters max)." });
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        var invoice = await db.Invoices
+            .Include(i => i.Payments)
+            .Include(i => i.ExamOrders).ThenInclude(o => o.ExamType)
+            .FirstOrDefaultAsync(i => i.Id == id);
+        if (invoice is null) return NotFound();
+        if (invoice.Status == InvoiceStatus.Voided) return BadRequest(new { message = "This invoice is already voided." });
+
+        db.Entry(invoice).Property(i => i.RowVersion).OriginalValue = request.RowVersion;
+
+        var userId = User.GetUserId();
+        var now = DateTime.UtcNow;
+
+        // 1. Refund what was paid: by default each payment method gets back what it received.
+        var netPaid = invoice.Payments.Sum(p => p.Amount);
+        var refunds = new List<Payment>();
+        if (netPaid > 0)
+        {
+            var amounts = request.RefundMethod is { } single
+                ? [(Method: single, Amount: netPaid)]
+                : invoice.Payments.GroupBy(p => p.Method).Select(g => (Method: g.Key, Amount: g.Sum(p => p.Amount))).Where(x => x.Amount > 0).ToList();
+            foreach (var (method, amount) in amounts)
+            {
+                var refund = new Payment { InvoiceId = invoice.Id, Amount = -amount, Method = method, ReceivedById = userId, Timestamp = now, IsRefund = true };
+                refunds.Add(refund);
+                db.Payments.Add(refund);
+            }
+        }
+
+        // 2. Keep a copy of what the invoice contained, then release its exams.
+        var lines = invoice.ExamOrders.Select(o => new InvoiceLineDto
+        {
+            ExamOrderId = o.Id,
+            ExamNumber = o.ExamNumber,
+            ExamTypeName = o.ExamType.Name,
+            ListPrice = o.Price,
+            DiscountAmount = o.DiscountAmount,
+            DiscountReason = o.DiscountReason,
+            Price = o.Price - o.DiscountAmount,
+        }).ToList();
+        invoice.VoidedLinesJson = JsonSerializer.Serialize(lines);
+
+        var cancelled = new List<ExamOrder>();
+        foreach (var order in invoice.ExamOrders.ToList())
+        {
+            order.InvoiceId = null;
+            order.UpdatedAt = now;
+            if (request.CancelExams && order.Status is ExamOrderStatus.Pending or ExamOrderStatus.InProgress)
+            {
+                var text = $"Invoice #{invoice.Id} voided: {reason}";
+                order.Status = ExamOrderStatus.Cancelled;
+                order.CancelReason = text.Length > 250 ? text[..250] : text;
+                order.PerformedById = null;
+                order.PerformedAt = null;
+                cancelled.Add(order);
+            }
+        }
+        invoice.ExamOrders.Clear();
+
+        // 3. The invoice itself.
+        invoice.Status = InvoiceStatus.Voided;
+        invoice.VoidedAt = now;
+        invoice.VoidedById = userId;
+        invoice.VoidReason = reason;
+
+        try
+        {
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { message = "This invoice (or one of its exams) was changed by someone else. Reload and try again." });
+        }
+
+        var refundedTotal = refunds.Sum(r => -r.Amount);
+        await audit.LogAsync(userId, "InvoiceVoided", nameof(Invoice), invoice.Id.ToString(),
+            $"Invoice #{invoice.Id} ({Currency.Format(invoice.Total)}) voided — {reason}. Refunded {Currency.Format(refundedTotal)}; " +
+            $"{lines.Count} exam(s) released, {cancelled.Count} cancelled.");
+        foreach (var refund in refunds)
+            await audit.LogAsync(userId, "PaymentRefunded", nameof(Payment), refund.Id.ToString(),
+                $"Invoice #{invoice.Id}: {Currency.Format(-refund.Amount)} refunded ({refund.Method})");
+        foreach (var order in cancelled)
+            await audit.LogAsync(userId, "ExamOrderStatusChanged", nameof(ExamOrder), order.Id.ToString(),
+                $"{order.ExamNumber}: cancelled with the voiding of invoice #{invoice.Id} ({reason})");
+
+        return ToDto((await LoadInvoice(id))!);
+    }
+
     private Task<Invoice?> LoadInvoice(int id) =>
         db.Invoices.AsNoTracking()
             .Include(i => i.Patient)
+            .Include(i => i.VoidedBy)
             .Include(i => i.ExamOrders).ThenInclude(o => o.ExamType)
             .Include(i => i.Payments).ThenInclude(p => p.ReceivedBy)
             .FirstOrDefaultAsync(i => i.Id == id)!;
 
     internal static InvoiceDto ToDto(Invoice i)
     {
+        var voided = i.Status == InvoiceStatus.Voided;
+        // Payments include refunds (negative), so this is already net of what was paid back.
         var paid = i.Payments.Sum(p => p.Amount);
         return new InvoiceDto
         {
@@ -184,11 +295,12 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
             PatientCode = i.Patient.PatientCode,
             Total = i.Total,
             AmountPaid = paid,
-            Balance = i.Total - paid,
+            Balance = voided ? 0 : i.Total - paid,
             Status = i.Status,
             CreatedAt = i.CreatedAt,
             RowVersion = i.RowVersion,
-            Lines = i.ExamOrders.Select(o => new InvoiceLineDto
+            // A voided invoice no longer has exams: what it contained was saved when it was voided.
+            Lines = voided ? ReadSavedLines(i.VoidedLinesJson) : i.ExamOrders.Select(o => new InvoiceLineDto
             {
                 ExamOrderId = o.Id,
                 ExamNumber = o.ExamNumber,
@@ -198,14 +310,26 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
                 DiscountReason = o.DiscountReason,
                 Price = o.Price - o.DiscountAmount,
             }).ToList(),
-            Payments = i.Payments.OrderByDescending(p => p.Timestamp).Select(p => new PaymentDto
+            Payments = i.Payments.OrderByDescending(p => p.Timestamp).ThenByDescending(p => p.Id).Select(p => new PaymentDto
             {
                 Id = p.Id,
                 Amount = p.Amount,
                 Method = p.Method,
                 ReceivedByName = p.ReceivedBy.FullName,
                 Timestamp = p.Timestamp,
+                IsRefund = p.IsRefund,
             }).ToList(),
+            VoidedAt = i.VoidedAt,
+            VoidedByName = i.VoidedBy?.FullName,
+            VoidReason = i.VoidReason,
+            Refunded = -i.Payments.Where(p => p.IsRefund).Sum(p => p.Amount),
         };
+    }
+
+    private static List<InvoiceLineDto> ReadSavedLines(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try { return JsonSerializer.Deserialize<List<InvoiceLineDto>>(json) ?? []; }
+        catch (JsonException) { return []; }
     }
 }
