@@ -1,6 +1,6 @@
 # Release 1.3.1 — client `client-v1.3.1` and server `server-v1.3.1`
 
-PREPARED 2026-12-01 (not yet published). Update the **server first**, then the clients.
+PUBLISHED 2026-12-01 (`git push` b63bf78..2515ed7; releases `server-v1.3.1` then `client-v1.3.1`, non-draft, installers attached in a second step; GitHub asset digests equal the SHA-256 values below). Update the **server first**, then the clients.
 This is the first release with the client/server compatibility check, so it needs the usual order: PCs still on 1.3.0 do not have the check.
 
 ## Release notes text (for `client-v1.3.1`)
