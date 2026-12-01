@@ -646,8 +646,14 @@ static class Sections
             "Then update the client PCs.");
         Doc.Note(col, "Update the server first, then the clients",
             "A newer client may need the newer server. Do the update outside clinic hours and make a manual backup first.", "warn");
+        Doc.P(col, "**If a client is updated before the server.** The client offers its own update by itself, but the server is only updated by hand, so a client can get ahead. The program checks this every time someone signs in: if the server is **too old** for the program, the sign-in screen says so in a red box and does not let anyone sign in until the server is updated; if the server is only a little older, a yellow box says that some new features will not work yet, and signing in is still possible. In the same way, if the **server needs a newer program** than the one on the PC, the red box tells the user to update the PC and offers **Check for updates**. When a new client version needs a newer server, its **Update now** button stays switched off, with a note, until the server has been updated. (This check exists from the version that introduced it onwards; PCs on older versions do not have it, so keep updating the server first.)");
 
         Doc.H2(col, "8.3  What is new");
+        Doc.P(col, "**Version 1.3.1:**");
+        Doc.Bullets(col,
+            "**The programs now check each other.** When someone signs in, the program compares its version with the server's. If the server is too old, the sign-in screen says so and waits until the server is updated; if the server is only a little older, a yellow note warns that some new features will not work yet. A new program version that needs a newer server also keeps its **Update now** button switched off until the server is updated - see 8.2.",
+            "**A new A5 / A6 invoice page**: the clinic header, a boxed patient and date block, an items table (exam, exam number, price, discount, amount), the payments and the totals, and the thank-you line. The small receipt printer is unchanged - see 6.7.",
+            "**Update the server first**, as always: the server now also reports its version and the oldest program it works with. PCs that are still on version 1.3.0 do not have the check, so keep updating the server before the clients.");
         Doc.P(col, "**Version 1.3.0:**");
         Doc.Bullets(col,
             "**Choose the printer.** **Print receipt** on an invoice now offers a normal printer on **A5** or **A6** paper, or the thermal receipt printer - see 6.7.",
