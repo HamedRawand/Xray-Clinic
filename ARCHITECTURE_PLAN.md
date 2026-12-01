@@ -602,7 +602,7 @@ Everything in §31 as client **1.3.0** + server **1.3.0** (both csproj + `instal
 
 ---
 
-## 33. A real A5/A6 invoice page (built 2026-12-01 after 1.3.0 — UNCOMMITTED, UNRELEASED; for the next release)
+## 33. A real A5/A6 invoice page (built 2026-12-01 after 1.3.0 — released in 1.3.1, see §35)
 Chosen from a mockup ("a real A5 invoice layout with a proper items table"); the user asked to remove "Referred by" and the signature line, and to keep the old centred header when the logo does not include the clinic name.
 - **Code:** new `Services\InvoicePage.cs` (`Build(invoice)`, `DesignWidth` 440, min height 560 so the thank-you line sits near the bottom); `InvoicePrinter` is now only the menu (`PaperPrinter.ShowMenu` → `InvoicePage.Build`; thermal still `ReceiptPrintService.PrintReceipt`). `ReceiptBuilder.TimeOf/MethodName` made `internal`; the thermal receipt and its `colorLogo` option are unchanged (the colour-logo path in `ReceiptBuilder.Build` is now unused by the invoice but kept).
 - **Layout:** header (see below) + navy rule; "INVOICE" + No.; teal-outlined box (patient name and ID | date, time, "Received by" = the first non-refund payment's user, omitted when there are no payments); items table (# / Exam with the discount reason under it / Exam no. / Price / Disc. / Amount, teal-tint header row, thin teal row rules); payments left, totals right (Subtotal and Discount only when there is a discount, TOTAL between two teal lines, Amount paid, Balance due or PAID IN FULL); teal line + the receipt footer message (or the default thanks). Body text black, header names navy, no page border. Dari mirrors the body (numbers stay left-to-right); the header stays left-to-right.
@@ -612,7 +612,7 @@ Chosen from a mockup ("a real A5 invoice layout with a proper items table"); the
 
 ---
 
-## 34. Client/server version compatibility check (built 2026-12-01 after 1.3.0 — UNCOMMITTED, UNRELEASED)
+## 34. Client/server version compatibility check (built 2026-12-01 after 1.3.0 — released in 1.3.1, see §35)
 **Problem (user's general question):** the client updates itself from GitHub (offer once a day, user clicks "Update now") but the server is only updated by hand, so a client can get ahead of its server at ANY release. Before this, nothing compared the two: a newer client on an older server ran silently (1.3.0 example: a physician's Address and the "logo includes name" box were accepted but not stored by an old server).
 - **Rules (`NasimXray.Shared\Compatibility.cs`):** `RequiredServerVersion` (1.2.0; older server ⇒ `ServerTooOld`, sign-in blocked), `RecommendedServerVersion` (1.3.0; older ⇒ `ServerOlder`, yellow warning, sign-in allowed), `MinClientVersion` (1.2.0; the server's limit ⇒ `ClientTooOld`, sign-in blocked); server unreachable ⇒ `Unknown` (nothing blocked). `Parse` normalises to three parts. Precedence: ServerTooOld, ClientTooOld, ServerOlder, Ok.
 - **Server:** `GET /api/system/version` (anonymous) now returns `{ version, minClientVersion }` (`ServerVersionDto`). Old servers send only `version` ⇒ the client skips the client-too-old test.
