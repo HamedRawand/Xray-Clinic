@@ -291,6 +291,11 @@
     <system:String x:Key="Update.Later">بعداً</system:String>
     <system:String x:Key="Update.Now">اکنون آپدیت کن</system:String>
     <system:String x:Key="Update.Downloading">در حال دانلود آپدیت…</system:String>
+    <system:String x:Key="Compat.ServerTooOld">این کمپیوتر (نسخه {0}) با سرور (نسخه {1}) کار کرده نمی‌تواند. ابتدا باید سرور به نسخه {2} یا جدیدتر به‌روز شود. به مسئول سیستم بگویید.</system:String>
+    <system:String x:Key="Compat.ClientTooOld">سرور (نسخه {1}) به برنامهٔ نسخه {2} یا جدیدتر نیاز دارد و این کمپیوتر نسخه {0} است. برای ادامه، این کمپیوتر را به‌روز کنید.</system:String>
+    <system:String x:Key="Compat.ServerOlder">سرور نسخه {1} و این کمپیوتر نسخه {0} است. تا وقتی سرور به نسخه {2} به‌روز نشود، بعضی امکانات جدید کار نمی‌کنند. با این هم می‌توانید وارد شوید.</system:String>
+    <system:String x:Key="Compat.CheckUpdates">بررسی آپدیت</system:String>
+    <system:String x:Key="Update.NeedsServer">این آپدیت به سرور نسخه {0} یا جدیدتر نیاز دارد و سرور نسخه {1} است. از مسئول سیستم بخواهید ابتدا سرور را به‌روز کند و بعد دوباره آپدیت را بررسی کنید.</system:String>
     <system:String x:Key="Update.DownloadFailed">دانلود آپدیت ممکن نشد. لطفاً بعداً دوباره تلاش کنید.</system:String>
 
     <system:String x:Key="Calendar.ToShamsi">تقویم شمسی</system:String>

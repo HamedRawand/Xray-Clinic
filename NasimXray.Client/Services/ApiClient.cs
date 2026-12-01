@@ -118,6 +118,19 @@ public class ApiClient
         _refreshToken = null;
     }
 
+    // The server's version and the oldest client it works with; null when the server cannot be reached or answers oddly.
+    public async Task<ServerVersionDto?> GetServerVersionAsync()
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<ServerVersionDto>("api/system/version");
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public async Task<bool> TestConnectionAsync()
     {
         try

@@ -11,6 +11,8 @@ public class UpdateInfo
     public string TagName { get; set; } = string.Empty;
     public string? ReleaseNotes { get; set; }
     public string DownloadUrl { get; set; } = string.Empty;
+    // The oldest server this client version needs, from a "Requires server: 1.3.0" line in the release notes (null = no limit).
+    public Version? RequiresServer { get; set; }
 }
 
 // Client auto-updater — same pattern as OPD Clinic's Phase 21 updater, adapted for this repo's
@@ -71,6 +73,7 @@ public static class UpdateService
                 TagName = candidate.Value.Release.TagName,
                 ReleaseNotes = candidate.Value.Release.Body,
                 DownloadUrl = candidate.Value.Asset.BrowserDownloadUrl,
+                RequiresServer = ParseRequiresServer(candidate.Value.Release.Body),
             }, false);
         }
         catch
@@ -127,6 +130,15 @@ public static class UpdateService
         // entirely, since that only bites when the installer runs in /SILENT mode.
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installerPath) { UseShellExecute = true });
         Application.Current.Shutdown();
+    }
+
+    // "Requires server: 1.3.0" (or "Requires server 1.3.0 or newer") anywhere in the release notes.
+    public static Version? ParseRequiresServer(string? releaseNotes)
+    {
+        if (string.IsNullOrWhiteSpace(releaseNotes)) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(releaseNotes, @"requires\s+server\s*[:\-]?\s*v?(\d+\.\d+(?:\.\d+)?)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success ? NasimXray.Shared.Compatibility.Parse(m.Groups[1].Value) : null;
     }
 
     private static Version? ParseVersion(string tagName)

@@ -162,9 +162,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+// Public (the sign-in screen asks before anyone has an account): the server's version and the oldest client it works with.
 app.MapGet("/api/system/version", () => new
 {
     version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0",
+    minClientVersion = NasimXray.Shared.Compatibility.MinClientVersion,
 }).AllowAnonymous();
 
 app.Run();

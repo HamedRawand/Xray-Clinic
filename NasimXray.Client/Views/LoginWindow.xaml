@@ -4,7 +4,7 @@
         xmlns:helpers="clr-namespace:NasimXray.Client.Helpers"
         xmlns:shared="clr-namespace:NasimXray.Client.Views.Shared"
         Title="{DynamicResource App.Title}"
-        Height="560" Width="420"
+        SizeToContent="Height" Width="420"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         FlowDirection="{Binding Source={x:Static helpers:AppSessionProxy.Instance}, Path=FlowDirection}">
@@ -19,6 +19,16 @@
                 <TextBlock Text="{DynamicResource Login.Subtitle}" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}"
                            HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+                <Border x:Name="CompatBanner" Visibility="Collapsed" CornerRadius="6" Padding="10" Margin="0,0,0,14"
+                        Background="{DynamicResource BadgeWarnBg}">
+                    <StackPanel>
+                        <TextBlock x:Name="CompatText" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarnFg}"/>
+                        <Button x:Name="CompatUpdateButton" Content="{DynamicResource Compat.CheckUpdates}" Style="{StaticResource SecondaryButton}"
+                                Height="30" Padding="10,0" FontSize="11" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                Visibility="Collapsed" Click="CompatUpdate_Click"/>
+                    </StackPanel>
+                </Border>
 
                 <TextBlock Text="{DynamicResource Login.Username}" FontSize="12" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>

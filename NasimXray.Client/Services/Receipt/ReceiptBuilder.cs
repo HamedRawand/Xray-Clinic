@@ -235,13 +235,13 @@ public static class ReceiptBuilder
 
     private static string Num(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
 
-    private static string TimeOf(DateTime dt)
+    internal static string TimeOf(DateTime dt)
     {
         if (dt.Kind == DateTimeKind.Utc) dt = dt.ToLocalTime();
         return dt.ToString("HH:mm", CultureInfo.InvariantCulture);
     }
 
-    private static string MethodName(PaymentMethod method, bool isDari) => method switch
+    internal static string MethodName(PaymentMethod method, bool isDari) => method switch
     {
         PaymentMethod.Cash => isDari ? "نقد" : "Cash",
         PaymentMethod.Card => isDari ? "کارت" : "Card",

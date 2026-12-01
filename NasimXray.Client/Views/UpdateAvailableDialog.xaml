@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:helpers="clr-namespace:NasimXray.Client.Helpers"
         Title="{DynamicResource Update.Title}"
-        Height="440" Width="420"
+        Height="520" Width="420"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         FlowDirection="{Binding Source={x:Static helpers:AppSessionProxy.Instance}, Path=FlowDirection}">
     <Border Style="{StaticResource CardBorder}" Margin="16">
@@ -27,6 +27,9 @@
 
             <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                 <ProgressBar x:Name="DownloadProgress" Height="6" Minimum="0" Maximum="1" Visibility="Collapsed" Margin="0,0,0,8"/>
+                <Border x:Name="NeedsServerBox" Visibility="Collapsed" CornerRadius="6" Padding="10" Margin="0,0,0,8" Background="{DynamicResource BadgeWarnBg}">
+                    <TextBlock x:Name="NeedsServerText" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarnFg}"/>
+                </Border>
                 <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}"
                            FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

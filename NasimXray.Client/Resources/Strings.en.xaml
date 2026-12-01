@@ -290,6 +290,11 @@
     <system:String x:Key="Update.Later">Later</system:String>
     <system:String x:Key="Update.Now">Update Now</system:String>
     <system:String x:Key="Update.Downloading">Downloading update…</system:String>
+    <system:String x:Key="Compat.ServerTooOld">This PC (version {0}) cannot work with the server (version {1}). The server must be updated to version {2} or newer first. Ask the administrator.</system:String>
+    <system:String x:Key="Compat.ClientTooOld">The server (version {1}) needs this program to be version {2} or newer, and this PC is on version {0}. Update this PC to continue.</system:String>
+    <system:String x:Key="Compat.ServerOlder">The server is on version {1} and this PC is on version {0}. Some new features will not work until the server is updated to version {2}. You can still sign in.</system:String>
+    <system:String x:Key="Compat.CheckUpdates">Check for updates</system:String>
+    <system:String x:Key="Update.NeedsServer">This update needs the server to be on version {0} or newer, and the server is on version {1}. Ask the administrator to update the server first, then check for updates again.</system:String>
     <system:String x:Key="Update.DownloadFailed">Could not download the update. Please try again later.</system:String>
 
     <system:String x:Key="Calendar.ToShamsi">Shamsi Calendar</system:String>
