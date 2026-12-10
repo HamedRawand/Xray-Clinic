@@ -160,7 +160,7 @@ public partial class LoginWindow : Window
         }
         catch (ApiException ex)
         {
-            ShowError((string)FindResource($"Api.{ex.Reason}"));
+            ShowError(ApiErrorText.For(this, ex));
         }
         finally
         {

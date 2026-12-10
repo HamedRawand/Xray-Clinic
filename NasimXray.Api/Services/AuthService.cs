@@ -48,6 +48,12 @@ public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions, User
         return await IssueTokensAsync(user);
     }
 
+    // The id behind a typed user name (null when there is no such user) - only used to attach a failed sign-in to the right account in the audit log.
+    public async Task<int?> FindUserIdAsync(string? username) =>
+        string.IsNullOrWhiteSpace(username)
+            ? null
+            : await db.Users.AsNoTracking().Where(u => u.Username == username).Select(u => (int?)u.Id).FirstOrDefaultAsync();
+
     // Used by the client's idle-lock unlock screen — verifies identity without issuing new
     // tokens or touching MustChangePassword/lockout state (unlike login, this never changes the
     // existing session, it only confirms "yes, this is still the same person").

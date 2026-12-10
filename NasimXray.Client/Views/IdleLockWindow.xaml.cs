@@ -54,7 +54,7 @@ public partial class IdleLockWindow : Window
         }
         catch (ApiException ex)
         {
-            ErrorText.Text = (string)FindResource($"Api.{ex.Reason}");
+            ErrorText.Text = ApiErrorText.For(this, ex);
             ErrorText.Visibility = Visibility.Visible;
         }
         finally

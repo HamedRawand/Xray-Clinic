@@ -82,7 +82,7 @@ public partial class ExamTypeEditDialog : Window
         }
         catch (ApiException ex)
         {
-            ShowTopError((string)FindResource($"Api.{ex.Reason}"));
+            ShowTopError(ApiErrorText.For(this, ex));
         }
     }
 

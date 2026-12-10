@@ -11,6 +11,9 @@
     <system:String x:Key="Login.ServerNotConfigured">سرور تنظیم نشده است</system:String>
     <system:String x:Key="Login.VersionPrefix" xml:space="preserve">نسخه </system:String>
     <system:String x:Key="Help.Manual">راهنمای استفاده</system:String>
+    <system:String x:Key="Help.Guides">راهنمای کاربر</system:String>
+    <system:String x:Key="Help.UserGuide">راهنمای کاربر</system:String>
+    <system:String x:Key="Help.AdminGuide">راهنمای نصب و مدیریت</system:String>
     <system:String x:Key="Help.ManualMissing">فایل راهنمای استفاده پیدا نشد:&#10;{0}&#10;&#10;با نصب دوباره برنامه این فایل بازگردانده می‌شود.</system:String>
     <system:String x:Key="Help.ManualNoViewer">ویندوز نتوانست راهنما را باز کند. یک برنامهٔ نمایش PDF (مثلاً Microsoft Edge یا Adobe Reader) نصب کرده و دوباره تلاش کنید.&#10;&#10;{0}</system:String>
     <system:String x:Key="Update.CheckButton">بررسی نسخه جدید</system:String>
@@ -42,6 +45,8 @@
     <system:String x:Key="Api.Timeout">سرور در زمان معین پاسخ نداد.</system:String>
     <system:String x:Key="Api.InvalidCredentials">نام کاربری یا رمز عبور نادرست است.</system:String>
     <system:String x:Key="Api.AccountLocked">حساب کاربری قفل شده است. با مدیر سیستم تماس بگیرید.</system:String>
+    <system:String x:Key="Api.SignInBlocked">رمزهای عبور نادرست بیش از حد وارد شد. چند دقیقه صبر کرده و دوباره تلاش کنید.</system:String>
+    <system:String x:Key="Api.SignInBlockedMinutes">رمزهای عبور نادرست بیش از حد وارد شد. بعد از {0} دقیقه دوباره تلاش کنید.</system:String>
     <system:String x:Key="Api.Conflict">این ریکارد توسط شخص دیگری تغییر یافته است. دوباره بارگذاری کرده و تلاش کنید.</system:String>
     <system:String x:Key="Api.NotFound">این ریکارد یافت نشد. ممکن است حذف شده باشد.</system:String>
     <system:String x:Key="Api.BadRequest">سرور این درخواست را رد کرد.</system:String>

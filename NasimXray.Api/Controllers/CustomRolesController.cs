@@ -26,11 +26,20 @@ public class CustomRolesController(AppDbContext db, AuditService audit) : Contro
     [Authorize(Policy = nameof(Permission.ManageRoles))]
     public async Task<ActionResult<CustomRoleDto>> Create(CustomRoleUpsertRequest request)
     {
-        if (await db.CustomRoles.AnyAsync(r => r.Name == request.Name))
+        var problem = RoleProblem(request);
+        if (problem is not null) return BadRequest(new { message = problem });
+
+        // Nobody can create a role that holds more than they do (an Administrator holds everything).
+        if (!PermissionGuard.Covers(PermissionGuard.OfCaller(User), request.Permissions))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = PermissionGuard.NotMore });
+
+        var name = request.Name.Trim();
+        var lowered = name.ToLower();
+        if (await db.CustomRoles.AnyAsync(r => r.Name.ToLower() == lowered))
             return BadRequest(new { message = "A role with that name already exists." });
 
-        var role = new CustomRole { Name = request.Name.Trim(), Description = request.Description };
-        role.SetPermissions(request.Permissions);
+        var role = new CustomRole { Name = name, Description = request.Description?.Trim() };
+        role.SetPermissions(request.Permissions.Distinct());
         db.CustomRoles.Add(role);
         await db.SaveChangesAsync();
 
@@ -45,14 +54,34 @@ public class CustomRolesController(AppDbContext db, AuditService audit) : Contro
         var role = await db.CustomRoles.FirstOrDefaultAsync(r => r.Id == id);
         if (role is null) return NotFound();
 
-        role.Name = request.Name.Trim();
-        role.Description = request.Description;
-        role.SetPermissions(request.Permissions);
+        var problem = RoleProblem(request);
+        if (problem is not null) return BadRequest(new { message = problem });
+
+        // A role that holds more than the caller is not the caller's to change, and nothing can be added that the caller does not hold.
+        var caller = PermissionGuard.OfCaller(User);
+        if (!PermissionGuard.Covers(caller, role.GetPermissions()))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = PermissionGuard.NoTouch });
+        if (!PermissionGuard.Covers(caller, request.Permissions))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = PermissionGuard.NotMore });
+
+        var name = request.Name.Trim();
+        var lowered = name.ToLower();
+        if (await db.CustomRoles.AnyAsync(r => r.Id != id && r.Name.ToLower() == lowered))
+            return BadRequest(new { message = "A role with that name already exists." });
+
+        role.Name = name;
+        role.Description = request.Description?.Trim();
+        role.SetPermissions(request.Permissions.Distinct());
         await db.SaveChangesAsync();
 
         await audit.LogAsync(User.GetUserId(), "CustomRoleUpdated", nameof(CustomRole), role.Id.ToString(), role.Name);
         return ToDto(role);
     }
+
+    private static string? RoleProblem(CustomRoleUpsertRequest request) =>
+        InputRules.Text(request.Name, "The role name", 50, required: true)
+        ?? InputRules.Text(request.Description, "The description", 200)
+        ?? (request.Permissions.Any(p => !Enum.IsDefined(p)) ? "A permission is not valid." : null);
 
     private static CustomRoleDto ToDto(CustomRole r) => new()
     {

@@ -84,7 +84,7 @@
                         <Path Style="{StaticResource NavIcon}" Data="{StaticResource Icon.Key}"/>
                     </Button>
                     <Button x:Name="ManualButton" Style="{StaticResource SidebarIconButton}"
-                            ToolTip="{DynamicResource Help.Manual}" Click="Manual_Click">
+                            ToolTip="{DynamicResource Help.Guides}" Click="Manual_Click">
                         <Path Style="{StaticResource NavIcon}" Data="{StaticResource Icon.Manual}"/>
                     </Button>
                     <Button x:Name="CheckUpdatesButton" Style="{StaticResource SidebarIconButton}"

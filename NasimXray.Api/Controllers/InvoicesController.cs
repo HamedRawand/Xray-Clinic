@@ -146,6 +146,8 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
         if (invoice is null) return NotFound();
         if (invoice.Status == InvoiceStatus.Voided) return BadRequest(new { message = "This invoice was voided, so it cannot take payments." });
         if (request.Amount <= 0) return BadRequest(new { message = "Payment amount must be greater than zero." });
+        if (InputRules.Money(request.Amount, "The payment") is { } moneyProblem) return BadRequest(new { message = moneyProblem });
+        if (InputRules.Method(request.Method) is { } methodProblem) return BadRequest(new { message = methodProblem });
 
         var alreadyPaid = invoice.Payments.Sum(p => p.Amount);
         var balance = invoice.Total - alreadyPaid;
@@ -165,6 +167,9 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
         invoice.Status = newPaid >= invoice.Total ? InvoiceStatus.Paid
             : newPaid > 0 ? InvoiceStatus.PartiallyPaid
             : InvoiceStatus.Unpaid;
+        // Always write the invoice row, even when its status stays the same: the row-version check on that write is what makes
+        // two simultaneous payments unable to both pass the balance check above (the second one gets a 409 instead).
+        db.Entry(invoice).Property(i => i.Status).IsModified = true;
 
         await db.SaveChangesAsync();
         await audit.LogAsync(User.GetUserId(), "PaymentRecorded", nameof(Payment), payment.Id.ToString(), Currency.Format(request.Amount));
@@ -183,6 +188,8 @@ public class InvoicesController(AppDbContext db, AuditService audit) : Controlle
         var reason = request.Reason?.Trim();
         if (string.IsNullOrEmpty(reason)) return BadRequest(new { message = "A reason is required to void an invoice." });
         if (reason.Length > 250) return BadRequest(new { message = "The reason is too long (250 characters max)." });
+        if (request.RefundMethod is { } refundMethod && InputRules.Method(refundMethod) is { } refundProblem)
+            return BadRequest(new { message = refundProblem });
 
         await using var tx = await db.Database.BeginTransactionAsync();
 

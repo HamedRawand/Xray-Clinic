@@ -27,11 +27,14 @@ public class ExamTypesController(AppDbContext db, AuditService audit) : Controll
     [Authorize(Policy = nameof(Permission.ManageExamTypes))]
     public async Task<ActionResult<ExamTypeDto>> Create(ExamTypeUpsertRequest request)
     {
+        if (InputRules.ExamType(request.Name, request.Modality, request.BodyPart, request.Price) is { } problem)
+            return BadRequest(new { message = problem });
+
         var entity = new ExamType
         {
-            Name = request.Name,
-            Modality = request.Modality,
-            BodyPart = request.BodyPart,
+            Name = request.Name.Trim(),
+            Modality = request.Modality?.Trim(),
+            BodyPart = request.BodyPart?.Trim(),
             Price = request.Price,
             IsActive = request.IsActive,
         };
@@ -48,9 +51,12 @@ public class ExamTypesController(AppDbContext db, AuditService audit) : Controll
         var entity = await db.ExamTypes.Include(t => t.MeasurementFields).FirstOrDefaultAsync(t => t.Id == id);
         if (entity is null) return NotFound();
 
-        entity.Name = request.Name;
-        entity.Modality = request.Modality;
-        entity.BodyPart = request.BodyPart;
+        if (InputRules.ExamType(request.Name, request.Modality, request.BodyPart, request.Price) is { } problem)
+            return BadRequest(new { message = problem });
+
+        entity.Name = request.Name.Trim();
+        entity.Modality = request.Modality?.Trim();
+        entity.BodyPart = request.BodyPart?.Trim();
         entity.Price = request.Price;
         entity.IsActive = request.IsActive;
         await db.SaveChangesAsync();

@@ -8,7 +8,7 @@ namespace NasimXray.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(AuthService authService, LoginThrottle throttle) : ControllerBase
+public class AuthController(AuthService authService, LoginThrottle throttle, AuditService audit, ILogger<AuthController> logger) : ControllerBase
 {
     // The network address the request came from (IPv4-mapped IPv6 addresses are written as plain IPv4).
     private string Caller()
@@ -28,10 +28,18 @@ public class AuthController(AuthService authService, LoginThrottle throttle) : C
             new { message = $"Too many failed sign-in attempts from this PC. Try again in {minutes} minute(s)." });
     }
 
+    // Security events must never be the reason a sign-in fails: if the audit write itself fails it is logged and ignored.
+    private async Task AuditAsync(int? userId, string action, string details)
+    {
+        try { await audit.LogAsync(userId, action, "User", userId?.ToString(), details); }
+        catch (Exception ex) { logger.LogWarning(ex, "Could not write the audit entry {Action}", action); }
+    }
+
     [HttpPost("login")]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
     {
         var caller = Caller();
+        var typed = InputRules.Safe(request.Username);
         if (throttle.LoginBlocked(request.Username, caller) is { } wait)
             return TooManyAttempts(wait);
 
@@ -40,11 +48,15 @@ public class AuthController(AuthService authService, LoginThrottle throttle) : C
             var result = await authService.LoginAsync(request.Username, request.Password);
             if (result is null)
             {
-                throttle.LoginFailed(request.Username, caller);
+                var blockedNow = throttle.LoginFailed(request.Username, caller);
+                var userId = await authService.FindUserIdAsync(request.Username);
+                await AuditAsync(userId, "SignInFailed", $"'{typed}' from {caller}");
+                if (blockedNow) await AuditAsync(userId, "SignInBlocked", $"'{typed}' from {caller}: sign-in blocked for a while after repeated wrong passwords");
                 return Unauthorized(new { message = "Invalid username or password." });
             }
 
             throttle.LoginSucceeded(request.Username, caller);
+            await AuditAsync(result.UserId, "SignInSucceeded", $"'{typed}' from {caller}");
             return Ok(result);
         }
         catch (InvalidOperationException ex)
@@ -65,8 +77,18 @@ public class AuthController(AuthService authService, LoginThrottle throttle) : C
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
     {
         int? session = int.TryParse(User.FindFirst(AuthService.SessionClaim)?.Value, out var id) ? id : null;
-        var (result, message) = await authService.ChangePasswordAsync(User.GetUserId(), request.CurrentPassword, request.NewPassword, session);
-        return result == AuthService.ChangeResult.Changed ? NoContent() : BadRequest(new { message });
+        var userId = User.GetUserId();
+        var (result, message) = await authService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword, session);
+
+        if (result == AuthService.ChangeResult.Changed)
+        {
+            await AuditAsync(userId, "PasswordChanged", $"own password changed from {Caller()}");
+            return NoContent();
+        }
+
+        if (result == AuthService.ChangeResult.WrongCurrentPassword)
+            await AuditAsync(userId, "PasswordChangeFailed", $"wrong current password from {Caller()}");
+        return BadRequest(new { message });
     }
 
     [HttpPost("verify-password")]

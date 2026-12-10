@@ -101,7 +101,7 @@ public partial class NewInvoiceDialog : Window
         }
         catch (ApiException ex)
         {
-            ShowError((string)FindResource($"Api.{ex.Reason}"));
+            ShowError(ApiErrorText.For(this, ex));
         }
     }
 

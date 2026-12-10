@@ -8,12 +8,19 @@ namespace NasimXray.Client.Services;
 public static class ManualService
 {
     private const string FileName = "DiagnosticClinicManager_Manual_EN.pdf";
+    private const string UserGuideFileName = "DiagnosticClinicManager_UserGuide_EN.pdf";
 
     public static string ManualPath => Path.Combine(AppContext.BaseDirectory, "Manual", FileName);
+    public static string UserGuidePath => Path.Combine(AppContext.BaseDirectory, "Manual", UserGuideFileName);
 
-    public static void Open(Window? owner)
+    // The installation and administration guide.
+    public static void Open(Window? owner) => OpenFile(owner, ManualPath);
+
+    // The day-to-day guide for clinic staff.
+    public static void OpenUserGuide(Window? owner) => OpenFile(owner, UserGuidePath);
+
+    private static void OpenFile(Window? owner, string path)
     {
-        var path = ManualPath;
         string Text(string key) => (string)Application.Current.FindResource(key);
 
         if (!File.Exists(path))

@@ -141,13 +141,15 @@ public class PatientsController(AppDbContext db, AuditService audit) : Controlle
     [Authorize(Policy = nameof(Permission.ManagePatients))]
     public async Task<ActionResult<PatientDto>> Create(PatientUpsertRequest request)
     {
+        if (InputRules.Patient(request) is { } problem) return BadRequest(new { message = problem });
+
         var patient = new Patient
         {
-            FullName = request.FullName,
+            FullName = request.FullName.Trim(),
             DateOfBirth = request.DateOfBirth,
-            Sex = request.Sex,
-            PhoneNumber = request.PhoneNumber,
-            Address = request.Address,
+            Sex = string.IsNullOrWhiteSpace(request.Sex) ? null : request.Sex.Trim(),
+            PhoneNumber = request.PhoneNumber?.Trim(),
+            Address = request.Address?.Trim(),
         };
         db.Patients.Add(patient);
         await db.SaveChangesAsync();
@@ -166,13 +168,15 @@ public class PatientsController(AppDbContext db, AuditService audit) : Controlle
         var patient = await db.Patients.FirstOrDefaultAsync(p => p.Id == id);
         if (patient is null) return NotFound();
 
+        if (InputRules.Patient(request) is { } problem) return BadRequest(new { message = problem });
+
         db.Entry(patient).Property(p => p.RowVersion).OriginalValue = request.RowVersion;
 
-        patient.FullName = request.FullName;
+        patient.FullName = request.FullName.Trim();
         patient.DateOfBirth = request.DateOfBirth;
-        patient.Sex = request.Sex;
-        patient.PhoneNumber = request.PhoneNumber;
-        patient.Address = request.Address;
+        patient.Sex = string.IsNullOrWhiteSpace(request.Sex) ? null : request.Sex.Trim();
+        patient.PhoneNumber = request.PhoneNumber?.Trim();
+        patient.Address = request.Address?.Trim();
         patient.UpdatedAt = DateTime.UtcNow;
 
         try

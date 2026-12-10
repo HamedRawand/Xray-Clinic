@@ -56,10 +56,12 @@ public sealed class LoginThrottle(IOptions<SecuritySettings> options)
     public TimeSpan? LoginBlocked(string? username, string address) =>
         Longest(Remaining(UserKey(username, address)), Remaining(AddressKey(address)));
 
-    public void LoginFailed(string? username, string address)
+    // true when THIS failure started a block (so it can be written to the audit log once, not on every refused attempt).
+    public bool LoginFailed(string? username, string address)
     {
-        Register(UserKey(username, address), _s.LoginMaxFailures);
-        Register(AddressKey(address), _s.AddressMaxFailures);
+        var userBlock = Register(UserKey(username, address), _s.LoginMaxFailures);
+        var addressBlock = Register(AddressKey(address), _s.AddressMaxFailures);
+        return userBlock || addressBlock;
     }
 
     public void LoginSucceeded(string? username, string address) => _entries.TryRemove(UserKey(username, address), out _);
@@ -97,7 +99,7 @@ public sealed class LoginThrottle(IOptions<SecuritySettings> options)
         }
     }
 
-    private void Register(string key, int limit)
+    private bool Register(string key, int limit)
     {
         Cleanup();
         var entry = _entries.GetOrAdd(key, _ => new Entry());
@@ -108,7 +110,12 @@ public sealed class LoginThrottle(IOptions<SecuritySettings> options)
             while (entry.Failures.Count > 0 && now - entry.Failures.Peek() > window) entry.Failures.Dequeue();
             entry.Failures.Enqueue(now);
             if (entry.Failures.Count >= Math.Max(1, limit))
+            {
+                var alreadyBlocked = entry.BlockedUntil is { } until && until > now;
                 entry.BlockedUntil = now + TimeSpan.FromMinutes(Math.Max(1, _s.BlockMinutes));
+                return !alreadyBlocked;
+            }
+            return false;
         }
     }
 

@@ -27,8 +27,8 @@ public class CheckInController(AppDbContext db, AuditService audit) : Controller
         if (request.NewPatient is not null)
         {
             if (!Can(Permission.ManagePatients)) return Forbid();
-            if (string.IsNullOrWhiteSpace(request.NewPatient.FullName))
-                return BadRequest(new { message = "The patient's full name is required." });
+            if (InputRules.Patient(request.NewPatient) is { } patientProblem)
+                return BadRequest(new { message = patientProblem });
         }
 
         if (request.Exams.Count == 0)
@@ -42,6 +42,10 @@ public class CheckInController(AppDbContext db, AuditService audit) : Controller
             if (!Can(Permission.ProcessPayment)) return Forbid();
             if (request.PaymentAmount < 0)
                 return BadRequest(new { message = "Payment amount cannot be negative." });
+            if (InputRules.Money(request.PaymentAmount, "The payment") is { } moneyProblem)
+                return BadRequest(new { message = moneyProblem });
+            if (InputRules.Method(request.PaymentMethod) is { } methodProblem)
+                return BadRequest(new { message = methodProblem });
         }
 
         Patient? patient = null;
@@ -104,9 +108,9 @@ public class CheckInController(AppDbContext db, AuditService audit) : Controller
             {
                 FullName = np.FullName.Trim(),
                 DateOfBirth = np.DateOfBirth,
-                Sex = np.Sex,
-                PhoneNumber = np.PhoneNumber,
-                Address = np.Address,
+                Sex = string.IsNullOrWhiteSpace(np.Sex) ? null : np.Sex.Trim(),
+                PhoneNumber = np.PhoneNumber?.Trim(),
+                Address = np.Address?.Trim(),
             };
             db.Patients.Add(patient);
             await db.SaveChangesAsync();

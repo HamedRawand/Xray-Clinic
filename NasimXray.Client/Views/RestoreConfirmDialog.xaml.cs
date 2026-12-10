@@ -36,7 +36,7 @@ public partial class RestoreConfirmDialog : Window
         }
         catch (ApiException ex)
         {
-            ShowError((string)FindResource($"Api.{ex.Reason}"));
+            ShowError(ApiErrorText.For(this, ex));
         }
     }
 

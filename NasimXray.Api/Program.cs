@@ -47,6 +47,12 @@ builder.WebHost.ConfigureKestrel(options =>
 
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)
+    // ASP.NET Core and EF Core write at Information level the FULL URL of every request (with the query string: patient names and phone
+    // numbers typed into a search box) and the text of every SQL statement. Only warnings and errors of the framework are wanted in
+    // the log; the program's own messages and the one-line request summary (method, path, status, time) stay.
+    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
+    .MinimumLevel.Override("System", Serilog.Events.LogEventLevel.Warning)
     .WriteTo.Console()
     .WriteTo.File(
         // ProgramData (not LocalAppData): a service account has no useful profile folder, and an admin needs one known place to look.
@@ -159,6 +165,19 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
+
+// An exception nobody handled becomes a plain 400/409 with a sentence where that is the truth (a value too long, a duplicate, a record
+// changed by someone else), otherwise an empty 500. Never any SQL, path or stack trace; the details go to the log.
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    var error = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+    var (status, message) = NasimXray.Api.Services.ApiErrors.Describe(error);
+    if (status >= 500) Log.Error(error, "Unhandled error on {Method} {Path}", context.Request.Method, context.Request.Path.Value);
+    else if (status != 499) Log.Warning("Request refused ({Status}) on {Method} {Path}: {Reason}", status, context.Request.Method, context.Request.Path.Value, error?.GetType().Name);
+
+    context.Response.StatusCode = status;
+    if (message is not null) await context.Response.WriteAsJsonAsync(new { message });
+}));
 
 using (var scope = app.Services.CreateScope())
 {

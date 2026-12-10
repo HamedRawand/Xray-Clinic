@@ -26,6 +26,7 @@ public enum ApiErrorReason
     Timeout,
     InvalidCredentials,
     AccountLocked,
+    SignInBlocked,
     Conflict,
     NotFound,
     BadRequest,
@@ -154,7 +155,13 @@ public class ApiClient
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             throw new ApiException(ApiErrorReason.InvalidCredentials);
         if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            // The server blocks a PC for a while after repeated wrong passwords and says so with a Retry-After header;
+            // a locked account (an administrator has to unlock it) has none. Older servers send no header at all.
+            if (response.Headers.RetryAfter?.Delta is { } wait)
+                throw new ApiException(ApiErrorReason.SignInBlocked, Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes)).ToString());
             throw new ApiException(ApiErrorReason.AccountLocked);
+        }
 
         await ThrowIfError(response);
         var result = await response.Content.ReadFromJsonAsync<LoginResponse>();
@@ -355,6 +362,8 @@ public class ApiClient
     public async Task<bool> VerifyPasswordAsync(string password)
     {
         var response = await SendCoreAsync(HttpMethod.Post, "api/auth/verify-password", new VerifyPasswordRequest { Password = password });
+        if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+            throw new ApiException(ApiErrorReason.SignInBlocked);     // too many wrong guesses at the lock screen
         return response.IsSuccessStatusCode;
     }
 

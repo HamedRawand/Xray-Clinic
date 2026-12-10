@@ -169,7 +169,25 @@ public partial class MainWindow : Window
         return words.Length == 1 ? first : first + char.ToUpperInvariant(words[^1][0]);
     }
 
-    private void Manual_Click(object sender, RoutedEventArgs e) => ManualService.Open(this);
+    // The book icon opens the user guide. Someone who can manage users also looks after the installation, so they get a small
+    // menu with the administrator's guide as well.
+    private void Manual_Click(object sender, RoutedEventArgs e)
+    {
+        if (!SessionService.Can(Permission.ManageUsers))
+        {
+            ManualService.OpenUserGuide(this);
+            return;
+        }
+
+        var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = ManualButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        var userGuide = new System.Windows.Controls.MenuItem { Header = (string)FindResource("Help.UserGuide") };
+        userGuide.Click += (_, _) => ManualService.OpenUserGuide(this);
+        var adminGuide = new System.Windows.Controls.MenuItem { Header = (string)FindResource("Help.AdminGuide") };
+        adminGuide.Click += (_, _) => ManualService.Open(this);
+        menu.Items.Add(userGuide);
+        menu.Items.Add(adminGuide);
+        menu.IsOpen = true;
+    }
 
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {

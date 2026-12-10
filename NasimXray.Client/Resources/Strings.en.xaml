@@ -10,6 +10,9 @@
     <system:String x:Key="Login.ServerNotConfigured">Server not configured</system:String>
     <system:String x:Key="Login.VersionPrefix" xml:space="preserve">Version </system:String>
     <system:String x:Key="Help.Manual">User manual</system:String>
+    <system:String x:Key="Help.Guides">User guide</system:String>
+    <system:String x:Key="Help.UserGuide">User guide</system:String>
+    <system:String x:Key="Help.AdminGuide">Installation and administration guide</system:String>
     <system:String x:Key="Help.ManualMissing">The user manual file could not be found:&#10;{0}&#10;&#10;Reinstalling the program restores it.</system:String>
     <system:String x:Key="Help.ManualNoViewer">Windows could not open the manual. Install a PDF reader (for example Microsoft Edge or Adobe Reader) and try again.&#10;&#10;{0}</system:String>
     <system:String x:Key="Update.CheckButton">Check for updates</system:String>
@@ -41,6 +44,8 @@
     <system:String x:Key="Api.Timeout">The server did not respond in time.</system:String>
     <system:String x:Key="Api.InvalidCredentials">Invalid username or password.</system:String>
     <system:String x:Key="Api.AccountLocked">Account is locked. Contact an administrator.</system:String>
+    <system:String x:Key="Api.SignInBlocked">Too many wrong passwords. Wait a few minutes, then try again.</system:String>
+    <system:String x:Key="Api.SignInBlockedMinutes">Too many wrong passwords. Try again in {0} minute(s).</system:String>
     <system:String x:Key="Api.Conflict">This record was changed by someone else. Reload and try again.</system:String>
     <system:String x:Key="Api.NotFound">That record could not be found. It may have been removed.</system:String>
     <system:String x:Key="Api.BadRequest">The server rejected that request.</system:String>

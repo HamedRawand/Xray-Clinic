@@ -497,6 +497,8 @@ static class Sections
             new[] { "**Radiologist**", "See patients and exams, write, finalize and amend reports." },
         }, new[] { 1.4f, 5f });
         Doc.P(col, "If a person needs a different combination of rights, create a **Custom Role** (sidebar: **Custom Roles**) and assign it to the user.");
+        Doc.Note(col, "Who may give which rights",
+            "A person who can manage users can only give out rights they have themselves: they cannot create an administrator, cannot raise a role above their own, and cannot change, unlock or reset the password of a user who has more rights than they do. Nobody can deactivate their own account, and at least one active user who can manage users must always remain. The **Administrator** can do all of this.");
 
         Doc.H2(col, "4.6  Language and calendar");
         Doc.P(col, "The small icons in the row at the bottom of the sidebar switch between **English and Dari** (the globe) and between the **Gregorian and Solar Hijri (Shamsi)** calendars (the calendar). Hold the mouse over an icon to see its name. The choice is remembered on each PC. To change your own password, use the key icon in the same row.");
@@ -687,6 +689,14 @@ static class Sections
         Doc.P(col, "**If a client is updated before the server.** The client offers its own update by itself, but the server is only updated by hand, so a client can get ahead. The program checks this every time someone signs in: if the server is **too old** for the program, the sign-in screen says so in a red box and does not let anyone sign in until the server is updated; if the server is only a little older, a yellow box says that some new features will not work yet, and signing in is still possible. In the same way, if the **server needs a newer program** than the one on the PC, the red box tells the user to update the PC and offers **Check for updates**. When a new client version needs a newer server, its **Update now** button stays switched off, with a note, until the server has been updated. (This check exists from the version that introduced it onwards; PCs on older versions do not have it, so keep updating the server first.)");
 
         Doc.H2(col, "8.3  What is new");
+        Doc.P(col, "**Server 1.3.3 and program 1.3.2** - the second security update:");
+        Doc.Bullets(col,
+            "**Who may give which rights** - see 4.5. A user manager can no longer make themselves or anyone else an administrator.",
+            "**The sign-in history is recorded.** The **Audit Log** now shows signed-in, failed sign-in, blocked PC, and password changes, with the user name and the PC's address.",
+            "**Patient names and search words no longer reach the server log**; the log only keeps a one-line summary of each request.",
+            "**Entries are checked on the server** (name lengths, birth dates, amounts with at most two decimals, valid payment methods); a bad value now gets a clear message instead of a general error. Two PCs recording a payment at the same moment can no longer record more than the invoice total.",
+            "**The program (1.3.2)** shows the server's own explanation when a password is rejected or a sign-in is blocked, and the **book icon** opens the user guide (people who manage users also get the installation and administration guide).",
+            "There is no database change. Update the server first, then the clients; the new program also works with the previous server.");
         Doc.P(col, "**Server 1.3.2** - a security update for the server only (the program on the clinic PCs stays at 1.3.1):");
         Doc.Bullets(col,
             "**Sessions end when they should.** Deactivating a user, resetting a password, or a user changing their own password now signs the user out (a password change signs out the user's *other* sessions). Before, a deactivated user could stay signed in indefinitely.",
