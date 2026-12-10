@@ -12,7 +12,7 @@ namespace NasimXray.Api.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize(Policy = nameof(Permission.ManageUsers))]
-public class UsersController(AppDbContext db, AuditService audit) : ControllerBase
+public class UsersController(AppDbContext db, AuditService audit, AuthService authService, LoginThrottle throttle, UserStatusCache statusCache) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<UserDto>>> GetAll()
@@ -26,8 +26,8 @@ public class UsersController(AppDbContext db, AuditService audit) : ControllerBa
     {
         if (await db.Users.AnyAsync(u => u.Username == request.Username))
             return BadRequest(new { message = "That username is already taken." });
-        if (request.Password.Length < 8)
-            return BadRequest(new { message = "Password must be at least 8 characters." });
+        if (PasswordPolicy.Validate(request.Password, request.Username) is { } passwordProblem)
+            return BadRequest(new { message = passwordProblem });
 
         var user = new User
         {
@@ -51,23 +51,31 @@ public class UsersController(AppDbContext db, AuditService audit) : ControllerBa
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id);
         if (user is null) return NotFound();
 
+        var wasActive = user.IsActive;
         user.FullName = request.FullName;
         user.Role = request.Role;
         user.CustomRoleId = request.CustomRoleId;
         user.IsActive = request.IsActive;
         await db.SaveChangesAsync();
 
+        // A deactivated user is signed out everywhere, now: refresh tokens are revoked and the account check on every request
+        // (UserStatusCache) stops the access token that is still valid.
+        if (wasActive && !user.IsActive)
+            await authService.RevokeRefreshTokensAsync(user.Id);
+        statusCache.Invalidate(user.Id);
+
         await audit.LogAsync(User.GetUserId(), "UserUpdated", nameof(User), user.Id.ToString(), user.Username);
         return await LoadDto(user.Id);
     }
 
     [HttpPost("{id}/reset-password")]
-    public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest request, [FromServices] AuthService authService)
+    public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest request)
     {
-        if (request.NewPassword.Length < 8)
-            return BadRequest(new { message = "Password must be at least 8 characters." });
-        if (!await db.Users.AnyAsync(u => u.Id == id))
+        var target = await db.Users.AsNoTracking().Where(u => u.Id == id).Select(u => u.Username).FirstOrDefaultAsync();
+        if (target is null)
             return NotFound();
+        if (PasswordPolicy.Validate(request.NewPassword, target) is { } passwordProblem)
+            return BadRequest(new { message = passwordProblem });
 
         await authService.AdminResetPasswordAsync(id, request.NewPassword);
         await audit.LogAsync(User.GetUserId(), "UserPasswordReset", nameof(User), id.ToString());
@@ -83,6 +91,8 @@ public class UsersController(AppDbContext db, AuditService audit) : ControllerBa
         user.IsLocked = false;
         user.FailedLoginAttempts = 0;
         await db.SaveChangesAsync();
+        throttle.ClearUser(user.Username);     // also lifts a temporary block after too many wrong passwords
+        statusCache.Invalidate(user.Id);
 
         await audit.LogAsync(User.GetUserId(), "UserUnlocked", nameof(User), user.Id.ToString(), user.Username);
         return await LoadDto(user.Id);

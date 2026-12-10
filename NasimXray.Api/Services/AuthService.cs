@@ -10,9 +10,12 @@ using NasimXray.Shared.Dtos.Auth;
 
 namespace NasimXray.Api.Services;
 
-public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions)
+public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions, UserStatusCache statusCache)
 {
-    private const int MaxFailedAttempts = 5;
+    // The id of the refresh token a session started with, carried inside its access token, so that changing a password can end
+    // every OTHER session of the user while the one that changed it carries on.
+    public const string SessionClaim = "rtid";
+
     private readonly JwtSettings _jwt = jwtOptions.Value;
 
     public async Task<LoginResponse?> LoginAsync(string username, string password)
@@ -24,20 +27,23 @@ public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions)
         if (user is null || !user.IsActive)
             return null;
 
+        // IsLocked is only set by an administrator's decision / an old lock-out now; wrong passwords no longer lock the account
+        // (they are throttled per network address by LoginThrottle, which a stranger cannot use to shut a real user out).
         if (user.IsLocked)
             throw new InvalidOperationException("Account is locked. Contact an administrator.");
 
         if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
         {
             user.FailedLoginAttempts++;
-            if (user.FailedLoginAttempts >= MaxFailedAttempts)
-                user.IsLocked = true;
             await db.SaveChangesAsync();
             return null;
         }
 
-        user.FailedLoginAttempts = 0;
-        await db.SaveChangesAsync();
+        if (user.FailedLoginAttempts != 0)
+        {
+            user.FailedLoginAttempts = 0;
+            await db.SaveChangesAsync();
+        }
 
         return await IssueTokensAsync(user);
     }
@@ -51,16 +57,26 @@ public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions)
         return user is not null && BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
     }
 
-    public async Task<bool> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+    public enum ChangeResult { Changed, WrongCurrentPassword, Rejected }
+
+    // currentSessionId: the session that is changing the password stays signed in; all of the user's other sessions end.
+    public async Task<(ChangeResult Result, string? Message)> ChangePasswordAsync(int userId, string currentPassword, string newPassword, int? currentSessionId)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        if (user is null || !BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash))
-            return false;
+        if (user is null || !BCrypt.Net.BCrypt.Verify(currentPassword ?? string.Empty, user.PasswordHash))
+            return (ChangeResult.WrongCurrentPassword, "Current password is incorrect.");
+
+        var problem = PasswordPolicy.Validate(newPassword, user.Username);
+        if (problem is not null) return (ChangeResult.Rejected, problem);
+        if (string.Equals(currentPassword, newPassword, StringComparison.Ordinal))
+            return (ChangeResult.Rejected, "The new password must be different from the current one.");
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword, workFactor: 12);
         user.MustChangePassword = false;
         await db.SaveChangesAsync();
-        return true;
+        await RevokeRefreshTokensAsync(userId, exceptId: currentSessionId);
+        statusCache.Invalidate(userId);
+        return (ChangeResult.Changed, null);
     }
 
     public async Task AdminResetPasswordAsync(int userId, string newPassword)
@@ -71,6 +87,18 @@ public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions)
         user.IsLocked = false;
         user.FailedLoginAttempts = 0;
         await db.SaveChangesAsync();
+        await RevokeRefreshTokensAsync(userId);     // whoever held the old password (or a session) is signed out
+        statusCache.Invalidate(userId);
+    }
+
+    // Ends sessions: their refresh tokens stop working at once, and (through UserStatusCache) a deactivated or locked account's
+    // access tokens stop working within moments.
+    public async Task RevokeRefreshTokensAsync(int userId, int? exceptId = null)
+    {
+        var now = DateTime.UtcNow;
+        await db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null && (exceptId == null || t.Id != exceptId))
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
     }
 
     public async Task<LoginResponse?> RefreshAsync(string refreshToken)
@@ -83,6 +111,14 @@ public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions)
         if (stored is null || !stored.IsActive)
             return null;
 
+        // The account must still be allowed to sign in: a deactivated or locked user gets no new tokens, ever.
+        if (!stored.User.IsActive || stored.User.IsLocked)
+        {
+            stored.RevokedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            return null;
+        }
+
         stored.RevokedAt = DateTime.UtcNow;
         return await IssueTokensAsync(stored.User);
     }
@@ -91,17 +127,18 @@ public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions)
     {
         var permissions = PermissionService.GetPermissions(user).ToList();
 
-        var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwt.AccessTokenMinutes);
-        var accessToken = CreateAccessToken(user, permissions, accessTokenExpiresAt);
-
         var refreshTokenPlain = GenerateRefreshTokenValue();
-        db.RefreshTokens.Add(new RefreshToken
+        var refresh = new RefreshToken
         {
             UserId = user.Id,
             TokenHash = HashToken(refreshTokenPlain),
             ExpiresAt = DateTime.UtcNow.AddDays(_jwt.RefreshTokenDays),
-        });
-        await db.SaveChangesAsync();
+        };
+        db.RefreshTokens.Add(refresh);
+        await db.SaveChangesAsync();   // gives the refresh token its id, which the access token carries
+
+        var accessTokenExpiresAt = DateTime.UtcNow.AddMinutes(_jwt.AccessTokenMinutes);
+        var accessToken = CreateAccessToken(user, permissions, accessTokenExpiresAt, refresh.Id);
 
         return new LoginResponse
         {
@@ -118,13 +155,14 @@ public class AuthService(AppDbContext db, IOptions<JwtSettings> jwtOptions)
         };
     }
 
-    private string CreateAccessToken(User user, List<Shared.Enums.Permission> permissions, DateTime expiresAt)
+    private string CreateAccessToken(User user, List<Shared.Enums.Permission> permissions, DateTime expiresAt, int sessionId)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Username),
             new(ClaimTypes.Role, user.Role.ToString()),
+            new(SessionClaim, sessionId.ToString()),
         };
         claims.AddRange(permissions.Select(p => new Claim("permission", p.ToString())));
 

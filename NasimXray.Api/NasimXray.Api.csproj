@@ -11,9 +11,9 @@
     <RootNamespace>NasimXray.Api</RootNamespace>
     <Product>Diagnostic Clinic Manager Server</Product>
     <Description>Diagnostic Clinic Manager Server</Description>
-    <Version>1.3.1</Version>
-    <AssemblyVersion>1.3.1.0</AssemblyVersion>
-    <FileVersion>1.3.1.0</FileVersion>
+    <Version>1.3.2</Version>
+    <AssemblyVersion>1.3.2.0</AssemblyVersion>
+    <FileVersion>1.3.2.0</FileVersion>
   </PropertyGroup>
 
 
@@ -34,6 +34,9 @@
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.0.2" />
+    <!-- Serilog.AspNetCore 10.0.0 pulls in System.Text.Json 10.0.0, which has a denial-of-service advisory (CVE-2026-128145);
+         10.0.16 is the patched release. Remove this line when a Serilog.AspNetCore that already uses a patched version is adopted. -->
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

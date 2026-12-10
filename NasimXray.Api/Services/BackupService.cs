@@ -62,11 +62,34 @@ public class BackupService(IConfiguration config, IOptions<BackupSettings> setti
         }
     }
 
+    // Largest backup file the server will load into memory to restore (a clinic database is a tiny fraction of this).
+    private const long MaxRestoreBytes = 1_500_000_000;
+
+    // The client sends a file NAME from the list of backups. Only a plain "*.nxb" name that exists inside the backup folder is
+    // accepted; a path (relative, rooted, network, with a drive or stream marker) is refused the same way as a missing file,
+    // so a restore can never open - or even reveal the existence of - anything outside the backup folder.
+    private string ResolveBackupFile(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName) ||
+            fileName != Path.GetFileName(fileName) ||
+            fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            !fileName.EndsWith(".nxb", StringComparison.OrdinalIgnoreCase))
+            throw new FileNotFoundException("Backup file not found.", fileName);
+
+        var folder = Path.GetFullPath(ResolvedFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(folder, fileName));
+        if (!string.Equals(Path.GetDirectoryName(fullPath), folder, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath))
+            throw new FileNotFoundException("Backup file not found.", fileName);
+
+        if (new FileInfo(fullPath).Length > MaxRestoreBytes)
+            throw new InvalidOperationException("The backup file is too large to restore.");
+
+        return fullPath;
+    }
+
     public async Task RestoreBackupAsync(string fileName, string password)
     {
-        var fullPath = Path.Combine(ResolvedFolder, fileName);
-        if (!File.Exists(fullPath))
-            throw new FileNotFoundException("Backup file not found.", fileName);
+        var fullPath = ResolveBackupFile(fileName);
 
         var encrypted = await File.ReadAllBytesAsync(fullPath);
         byte[] plainBytes;

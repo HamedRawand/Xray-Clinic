@@ -90,6 +90,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 builder.Services.AddScoped<AuthService>();
+// Sign-in throttling (per user name + network address, temporary) and the per-request "is this account still allowed" check.
+builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection(SecuritySettings.SectionName));
+builder.Services.AddSingleton<LoginThrottle>();
+builder.Services.AddSingleton<UserStatusCache>();
 builder.Services.AddScoped<AuditService>();
 
 builder.Services.Configure<ClinicSettings>(builder.Configuration.GetSection(ClinicSettings.SectionName));
@@ -123,6 +127,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             // real accepted lifetime. 30s tolerates ordinary clock drift between the server and
             // clinic PCs without silently extending the token's effective life by 5x.
             ClockSkew = TimeSpan.FromSeconds(30),
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            // A valid signature is not enough: the account must still exist, be active and not be locked. This is what makes
+            // "deactivate user" take effect at once instead of when the (up to 30 minute) access token runs out.
+            OnTokenValidated = async context =>
+            {
+                if (!int.TryParse(context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+                {
+                    context.Fail("The token has no user.");
+                    return;
+                }
+
+                var status = await context.HttpContext.RequestServices.GetRequiredService<UserStatusCache>().GetAsync(userId);
+                if (!status.Exists || !status.IsActive || status.IsLocked)
+                    context.Fail("This account is not active.");
+            },
         };
     });
 
@@ -159,6 +181,29 @@ app.UseSerilogRequestLogging();
 // the intended "trust this certificate" prompt. HTTP and HTTPS are both available; each clinic
 // PC opts into HTTPS explicitly via Server Settings when ready, not all-at-once via a redirect.
 app.UseAuthentication();
+
+// An account that still has to change its password (a new user, or after an administrator's reset) may do nothing else until it
+// has: this used to be enforced only by the client's window. Sign-in, token refresh, the password change itself and the public
+// system information stay open.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true &&
+        !context.Request.Path.StartsWithSegments("/api/auth") &&
+        !context.Request.Path.StartsWithSegments("/api/system") &&
+        int.TryParse(context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+    {
+        var status = await context.RequestServices.GetRequiredService<UserStatusCache>().GetAsync(userId);
+        if (status.MustChangePassword)
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(new { message = "You must change your password before continuing." });
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 app.MapControllers();
 
