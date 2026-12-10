@@ -53,6 +53,7 @@ $SecretsPath       = Join-Path $DataDir 'INSTALL-SECRETS.txt'
 $CertDir           = Join-Path $DataDir 'certs'
 $BackupDir         = Join-Path $DataDir 'Backups'
 $PfxPath           = Join-Path $CertDir 'server.pfx'
+$AccountMarker     = Join-Path $DataDir 'service-account.txt'   # remembers that this PC needs the System account
 $ServiceExe        = Join-Path $InstallDir $ServiceExeName
 $DefaultSettings   = (Join-Path (Join-Path $env:ProgramData 'DiagnosticClinicManager') 'server.settings.json')
 
@@ -358,6 +359,11 @@ try {
         $serviceAccount = 'LocalSystem'
         Write-Note "Keeping the service on the Windows System account (chosen earlier because Local Service could not start on this PC)."
     }
+    elseif (-not $registered -and (Test-Path $AccountMarker) -and ((Get-Content $AccountMarker -Raw).Trim() -eq 'LocalSystem')) {
+        # The service was removed (for example by uninstalling an older entry) but this PC is known to need the System account.
+        $serviceAccount = 'LocalSystem'
+        Write-Note "Using the Windows System account (chosen on an earlier install on this PC because Local Service could not use the certificate's key)."
+    }
     if (-not $registered) {
         & sc.exe create $ServiceName binPath= $binPath start= delayed-auto obj= $serviceAccount DisplayName= $displayName depend= $dependency | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "sc create failed (exit code $LASTEXITCODE)." }
@@ -422,22 +428,42 @@ public static class DcmLocalCertCheck
 }
 '@
     }
-    $previousCallback = [Net.ServicePointManager]::ServerCertificateValidationCallback
-    [Net.ServicePointManager]::ServerCertificateValidationCallback = [DcmLocalCertCheck]::Callback
-    try {
-        $deadline = (Get-Date).AddSeconds(120)
-        while ((Get-Date) -lt $deadline -and -not $healthy) {
-            Start-Sleep -Seconds 3
-            try { $null = Invoke-RestMethod -Uri $url -UseBasicParsing -TimeoutSec 10; $healthy = $true } catch { }
+    function Wait-ServerHealthy([int]$Seconds) {
+        $previous = [Net.ServicePointManager]::ServerCertificateValidationCallback
+        [Net.ServicePointManager]::ServerCertificateValidationCallback = [DcmLocalCertCheck]::Callback
+        try {
+            $deadline = (Get-Date).AddSeconds($Seconds)
+            while ((Get-Date) -lt $deadline) {
+                Start-Sleep -Seconds 3
+                try { $null = Invoke-RestMethod -Uri $url -UseBasicParsing -TimeoutSec 10; return $true } catch { }
+            }
+            return $false
         }
+        finally { [Net.ServicePointManager]::ServerCertificateValidationCallback = $previous }
     }
-    finally { [Net.ServicePointManager]::ServerCertificateValidationCallback = $previousCallback }
+    $healthy = Wait-ServerHealthy 120
+
+    # Some PCs let Local Service start the service but refuse it the certificate's private key: the port is open, yet every
+    # secure connection fails (the server log says the certificate was loaded "using memory only"). Same remedy as for a
+    # service that cannot start: the Windows System account. If nothing is listening at all it is a different problem - leave it.
+    if (-not $healthy -and $serviceAccount -ne 'LocalSystem' -and (Get-NetTCPConnection -LocalPort $HttpsPort -State Listen -ErrorAction SilentlyContinue)) {
+        Write-Note "The server is running but does not answer over HTTPS as 'Local Service' (it cannot use the certificate's key)."
+        Write-Note 'Switching it to the Windows System account and starting it again...'
+        & sc.exe config $ServiceName obj= LocalSystem | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Could not switch the service account (sc exit code $LASTEXITCODE)." }
+        $serviceAccount = 'LocalSystem'
+        Restart-Service -Name $ServiceName -Force
+        $healthy = Wait-ServerHealthy 120
+    }
 
     if (-not $healthy) {
         $logHint = Join-Path $DataDir 'Logs'
         throw "The server did not answer on $url within 2 minutes. Check the log files in $logHint and the Windows Event Viewer (Application log)."
     }
     Write-Ok "Server answers on $url"
+    if ($serviceAccount -eq 'LocalSystem') {
+        Write-Utf8NoBom $AccountMarker 'LocalSystem'   # so a later install after the service was removed starts on the right account
+    }
     if ([DcmLocalCertCheck]::Thumbprint -and [DcmLocalCertCheck]::Thumbprint -ne $thumbprint) {
         Write-Note "Warning: the server presented thumbprint $([DcmLocalCertCheck]::Thumbprint), not the expected $thumbprint."
     }
