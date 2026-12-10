@@ -1,6 +1,6 @@
 # Release 1.3.3 / 1.3.2 — server `server-v1.3.3` and client `client-v1.3.2`
 
-PREPARED 2026-12-10 (local commits only; **not pushed, not tagged, not published**). Second security patch. No database change.
+PUBLISHED 2026-12-10 (`git push` 650255b..f05c1ce; releases `server-v1.3.3` (created without `--latest`) then `client-v1.3.2` (`--latest`), non-draft, installers attached in a second step; GitHub's asset digests equal the SHA-256 values below). Second security patch. No database change.
 Update the **server first**, then the clients. The new client also works with the previous server (it only shows the yellow "some new features will not work yet" note).
 
 ## Release notes text (for `server-v1.3.3`)
@@ -45,7 +45,7 @@ Required server 1.2.0 · **Recommended server 1.3.3 (was 1.3.1)** · Oldest clie
 * Both installers built (Inno Setup); the published client reports 1.3.2.0 and carries both guides.
 * **Not** verified: the installers themselves and an upgrade of a real clinic server; the client screens on a real PC (the new messages in the password and user dialogs, the blocked-sign-in text after 5 wrong passwords, and the book-icon menu for an administrator versus a receptionist); the Dari wording of the new messages.
 
-## Publishing recipe (when approved)
+## Publishing recipe (as used)
 `git push origin master`; `gh release create server-v1.3.3 --target master --title "Server 1.3.3" --notes-file …` (no file, **without `--latest`**), then `gh release upload server-v1.3.3 <server installer>`;
 then `gh release create client-v1.3.2 … --latest` and upload the client installer; compare GitHub's asset digests with the SHA-256 values above.
 Never delete and recreate a tag that has a release. Checklist: `deploy\RELEASE_CHECKLIST.md`.
