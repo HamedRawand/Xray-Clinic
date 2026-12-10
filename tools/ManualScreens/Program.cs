@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using NasimXray.Client.Services;
+using NasimXray.Shared;
 using NasimXray.Shared.Dtos.Auth;
 using NasimXray.Shared.Dtos.Billing;
 using NasimXray.Shared.Dtos.Clinic;
@@ -166,6 +167,93 @@ internal static class Program
         };
         Shot(new NasimXray.Client.Views.VoidInvoiceDialog(new ApiClient("http://localhost:1"), voidInvoice), "10_void_invoice.png",
             w => ((TextBox)w.FindName("ReasonBox")).Text = "Patient left before the exam", cropTo: w => (FrameworkElement)w.Content);
+
+        // ================================================================== extra screens for the user guide (sample data only)
+        var offline = new ApiClient("http://localhost:1");
+
+        // 11. patients list
+        var patients = new NasimXray.Client.Views.PatientsView(offline);
+        Shot(Host(patients, 1000, 400), "11_patients.png", w =>
+        {
+            ((DataGrid)patients.FindName("Grid")).ItemsSource = new List<NasimXray.Shared.Dtos.Patients.PatientDto>
+            {
+                new() { Id = 1, PatientCode = "P-00239", FullName = "Ahmad Karimi", PhoneNumber = "+93 700 111 222", Sex = "Male", DateOfBirth = new DateTime(1985, 3, 14), ExamCount = 3, LastVisitAt = DateTime.UtcNow.AddDays(-2) },
+                new() { Id = 2, PatientCode = "P-00240", FullName = "Sara Mohammadi", PhoneNumber = "+93 700 333 444", Sex = "Female", DateOfBirth = new DateTime(1992, 7, 2), ExamCount = 1, LastVisitAt = DateTime.UtcNow.AddHours(-3) },
+                new() { Id = 3, PatientCode = "P-00241", FullName = "Ali Rahimi", PhoneNumber = "+93 700 555 666", Sex = "Male", DateOfBirth = new DateTime(1971, 11, 25), ExamCount = 5, LastVisitAt = DateTime.UtcNow.AddHours(-1) },
+                new() { Id = 4, PatientCode = "P-00242", FullName = "Mina Azizi", PhoneNumber = "+93 700 777 888", Sex = "Female", DateOfBirth = new DateTime(2004, 1, 9), ExamCount = 2, LastVisitAt = DateTime.UtcNow.AddMinutes(-20) },
+            };
+        });
+
+        // 12. new patient
+        Shot(new NasimXray.Client.Views.PatientEditDialog(offline), "12_new_patient.png", w =>
+        {
+            ((TextBox)w.FindName("FullNameBox")).Text = "Sara Mohammadi";
+            ((TextBox)w.FindName("PhoneBox")).Text = "+93 700 333 444";
+            ((TextBox)w.FindName("AddressBox")).Text = "District 4, Kabul";
+        }, cropTo: w => (FrameworkElement)w.Content);
+
+        // 13. record payment
+        var payInvoice = new InvoiceDto { Id = 2, PatientName = "Sara Mohammadi", PatientCode = "P-00240", Total = 800m, AmountPaid = 300m, Balance = 500m, Status = InvoiceStatus.PartiallyPaid, CreatedAt = DateTime.UtcNow };
+        Shot(new NasimXray.Client.Views.RecordPaymentDialog(offline, payInvoice), "13_record_payment.png", cropTo: w => (FrameworkElement)w.Content);
+
+        // 14. discount / free exam
+        var discountOrder = new ExamOrderDto { Id = 44, ExamNumber = "E-000044", PatientName = "Mina Azizi", ExamTypeName = "Chest X-ray", Price = 500m, Status = ExamOrderStatus.Pending };
+        Shot(new NasimXray.Client.Views.ExamDiscountDialog(offline, discountOrder), "14_discount.png", w =>
+        {
+            ((TextBox)w.FindName("ChargeBox")).Text = "250";
+            ((TextBox)w.FindName("ReasonBox")).Text = "Patient is a student";
+        }, cropTo: w => (FrameworkElement)w.Content);
+
+        // 15. cancel an exam
+        Shot(new NasimXray.Client.Views.CancelExamDialog("E-000043 · Ali Rahimi · Echocardiography"), "15_cancel_exam.png",
+            w => ((TextBox)w.FindName("ReasonBox")).Text = "Patient did not come", cropTo: w => (FrameworkElement)w.Content);
+
+        // a fuller sample identity for the printed pages
+        svc.GetProperty("Profile")!.SetValue(null, new ClinicProfileDto
+        {
+            NameEnglish = "Example Diagnostic Clinic", NameDari = "کلینیک تشخیصی نمونه", Tagline = "X-ray · Ultrasound · Echocardiography",
+            Address = "Main Street, Kabul", Phone = "+93 700 000 000", Email = "info@example-clinic.org", IsConfigured = true,
+        });
+
+        // 16. the A5 invoice page (what "Normal printer (A5 paper)" prints)
+        var sampleInvoice = NasimXray.Client.Services.Receipt.ReceiptBuilder.SampleInvoice(false);
+        var invoicePage = NasimXray.Client.Services.InvoicePage.Build(sampleInvoice);
+        var sheet = new Border { Child = invoicePage, Background = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225)), BorderThickness = new Thickness(1), Padding = new Thickness(0, 22, 0, 22) };
+        Shot(Host(sheet, 520, 760), "16_invoice_a5.png", cropTo: w => sheet);
+
+        // 17. the referring physician's details card
+        var physicianCard = NasimXray.Client.Services.PhysicianPrinter.BuildCard(new NasimXray.Shared.Dtos.ReferringPhysicians.ReferringPhysicianDto
+        {
+            Id = 1, Name = "Dr. Ahmad Bahar", ClinicName = "Sehat Clinic", PhoneNumber = "+93 799 123 456", Address = "Sadarat Square, 1st Street, second floor", IsActive = true,
+        });
+        var cardSheet = new Border { Child = physicianCard, Background = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225)), BorderThickness = new Thickness(1), Padding = new Thickness(20) };
+        Shot(Host(cardSheet, 520, 520), "17_physician_card.png", cropTo: w => cardSheet);
+
+        // 18/19. sign-in screen notes about the server version (yellow = warning, red = blocked)
+        foreach (var (file, status, server, minClient) in new[]
+        {
+            ("18_login_yellow.png", NasimXray.Shared.CompatibilityStatus.ServerOlder, new Version(1, 3, 0), new Version(1, 2, 0)),
+            ("19_login_red.png", NasimXray.Shared.CompatibilityStatus.ServerTooOld, new Version(1, 1, 5), new Version(1, 0, 0)),
+        })
+        {
+            var login = new NasimXray.Client.Views.LoginWindow();
+            Shot(login, file, w =>
+            {
+                typeof(NasimXray.Client.Views.LoginWindow).GetMethod("ApplyCompatibility", BindingFlags.NonPublic | BindingFlags.Instance)!
+                    .Invoke(w, new object?[] { new CompatibilityResult(status, server, minClient) });
+            }, cropTo: w => (FrameworkElement)((Grid)w.Content).Children[0]);
+        }
+
+        // 20. referring physicians
+        var physicians = new NasimXray.Client.Views.ReferringPhysiciansView(offline);
+        Shot(Host(physicians, 1000, 330), "20_physicians.png", w =>
+        {
+            ((DataGrid)physicians.FindName("Grid")).ItemsSource = new List<NasimXray.Shared.Dtos.ReferringPhysicians.ReferringPhysicianDto>
+            {
+                new() { Id = 1, Name = "Dr. Ahmad Bahar", ClinicName = "Sehat Clinic", PhoneNumber = "+93 799 123 456", Address = "Sadarat Square, 1st Street", IsActive = true },
+                new() { Id = 2, Name = "Dr. Naseri", ClinicName = "City Hospital", PhoneNumber = "+93 799 987 654", Address = "Main Road, Kabul", IsActive = true },
+            };
+        });
 
         Console.WriteLine("screenshots written to " + _outDir);
         return 0;

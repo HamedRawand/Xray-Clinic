@@ -7,6 +7,12 @@ using QuestPDF.Infrastructure;
 //   dotnet run --project tools/ManualBuilder -- <output.pdf> <version> <images folder>
 QuestPDF.Settings.License = LicenseType.Community;
 
+// "--user" builds the English USER GUIDE (daily work: reception, technicians, radiologists, cashiers) instead of the
+// administrator's installation guide:  dotnet run --project tools/ManualBuilder -- <output.pdf> <version> <images> [<preview dir>] --user
+var userMode = args.Contains("--user");
+args = args.Where(a => a != "--user").ToArray();
+var guideTitle = userMode ? "User Guide" : "Installation and Configuration Guide";
+
 var output = Path.GetFullPath(args.Length > 0 ? args[0] : "manual.pdf");
 var version = args.Length > 1 ? args[1] : "1.3.0";
 var images = Path.GetFullPath(args.Length > 2 ? args[2] : Path.Combine("tools", "ManualBuilder", "images"));
@@ -30,13 +36,16 @@ var document = Document.Create(container =>
                 if (File.Exists(logo))
                     c.Item().PaddingBottom(18).Width(76).Height(76).Background(Colors.White).Padding(8).Image(logo).FitArea();
                 c.Item().Text("Diagnostic Clinic Manager").FontSize(38).Bold().FontColor(Colors.White);
-                c.Item().PaddingTop(6).Text("Installation and Configuration Guide").FontSize(20).FontColor("#BFE3E6");
+                c.Item().PaddingTop(6).Text(guideTitle).FontSize(20).FontColor("#BFE3E6");
             });
             col.Item().Padding(50).Column(c =>
             {
-                c.Item().Text("For the clinic administrator").FontSize(14).SemiBold().FontColor(Style.Dark);
-                c.Item().PaddingTop(8).Text("How to set up the server PC, connect every clinic PC, prepare the clinic's own details and keep the system " +
-                    "running: backups, updates and troubleshooting.").FontSize(12).FontColor(Style.Muted).LineHeight(1.4f);
+                c.Item().Text(userMode ? "For everyone who works with the program" : "For the clinic administrator").FontSize(14).SemiBold().FontColor(Style.Dark);
+                c.Item().PaddingTop(8).Text(userMode
+                    ? "How to sign in, register patients, check them in, take payments, perform exams, write reports and print - " +
+                      "for reception, technicians, radiologists, cashiers and supervisors."
+                    : "How to set up the server PC, connect every clinic PC, prepare the clinic's own details and keep the system " +
+                      "running: backups, updates and troubleshooting.").FontSize(12).FontColor(Style.Muted).LineHeight(1.4f);
                 c.Item().PaddingTop(40).Table(t =>
                 {
                     t.ColumnsDefinition(cd => { cd.ConstantColumn(110); cd.RelativeColumn(); });
@@ -47,14 +56,23 @@ var document = Document.Create(container =>
                     }
                     Row("Version", version);
                     Row("Date", DateTime.Now.ToString("d MMMM yyyy"));
-                    Row("Applies to", "Client " + version + " and Server " + serverVersion + " (and newer 1.1.x releases)");
+                    Row("Applies to", userMode ? "Diagnostic Clinic Manager client " + version : "Client " + version + " and Server " + serverVersion + " (and newer 1.1.x releases)");
+                    if (userMode) Row("Language", "English");
                     Row("Platform", "Windows 10 / 11 (64-bit)");
                 });
                 c.Item().PaddingTop(60).Border(1).BorderColor(Style.Line).Background(Style.Soft).Padding(14)
                     .DefaultTextStyle(x => x.FontSize(10.5f).FontColor(Style.Dark)).Text(t =>
                 {
-                    t.Span("Keep this guide with the server PC. ").SemiBold();
-                    t.Span("It lists where the passwords, backups and certificate live, and what to do when something goes wrong.");
+                    if (userMode)
+                    {
+                        t.Span("Your menu shows only what your job needs. ").SemiBold();
+                        t.Span("If a button described here is missing on your screen, your role does not include it - ask the administrator.");
+                    }
+                    else
+                    {
+                        t.Span("Keep this guide with the server PC. ").SemiBold();
+                        t.Span("It lists where the passwords, backups and certificate live, and what to do when something goes wrong.");
+                    }
                 });
             });
         });
@@ -71,7 +89,7 @@ var document = Document.Create(container =>
 
         page.Header().PaddingBottom(8).BorderBottom(1).BorderColor(Style.Line).Row(r =>
         {
-            r.RelativeItem().Text("Diagnostic Clinic Manager - Installation and Configuration Guide").FontSize(8.5f).FontColor(Style.Muted);
+            r.RelativeItem().Text("Diagnostic Clinic Manager - " + guideTitle).FontSize(8.5f).FontColor(Style.Muted);
             r.AutoItem().Text("Version " + version).FontSize(8.5f).FontColor(Style.Muted);
         });
         page.Footer().AlignCenter().Text(t =>
@@ -88,7 +106,7 @@ var document = Document.Create(container =>
             col.Item().Text("Contents").FontSize(22).Bold().FontColor(Style.Teal);
             col.Item().PaddingTop(4).Column(tocCol =>
             {
-                foreach (var entry in Sections.All)
+                foreach (var entry in userMode ? UserSections.All : Sections.All)
                 {
                     tocCol.Item().PaddingVertical(3).Row(r =>
                     {
@@ -98,17 +116,21 @@ var document = Document.Create(container =>
                 }
             });
             col.Item().PaddingTop(14).Element(e => Doc.Note(e, "How to read this guide",
-                "Steps are numbered and meant to be followed in order. Text in **bold** is something you click or type exactly as written. " +
-                "Grey boxes in `this style` are commands or file names. Amber boxes warn about things that can cause trouble; teal boxes give helpful background.",
+                userMode
+                    ? "Steps are numbered and meant to be followed in order. Text in **bold** is a button, a menu item or a field exactly as it is written on the screen. " +
+                      "Amber boxes warn about things that can cause trouble; teal boxes give helpful background."
+                    : "Steps are numbered and meant to be followed in order. Text in **bold** is something you click or type exactly as written. " +
+                      "Grey boxes in `this style` are commands or file names. Amber boxes warn about things that can cause trouble; teal boxes give helpful background.",
                 "info"));
 
-            Sections.Render(col, images, version, serverVersion);
+            if (userMode) UserSections.Render(col, images, version);
+            else Sections.Render(col, images, version, serverVersion);
         });
     });
 });
 
 document.GeneratePdf(output);
-Console.WriteLine("Manual written: " + output + "  (" + new FileInfo(output).Length / 1024 + " KB)");
+Console.WriteLine((userMode ? "User guide written: " : "Manual written: ") + output + "  (" + new FileInfo(output).Length / 1024 + " KB)");
 
 // optional 4th argument: a folder to receive one preview PNG per page (for checking the layout)
 if (args.Length > 3)
@@ -273,6 +295,22 @@ static class Doc
                     t.Cell().BorderBottom(1).BorderColor(Style.Line).PaddingVertical(5).PaddingHorizontal(7)
                         .DefaultTextStyle(x => x.FontSize(10)).Text(tx => Rich(tx, cell, 10));
         }));
+
+    // Two or three small pictures side by side, each with its own caption.
+    public static void Pictures(ColumnDescriptor col, string folder, (string File, string Caption)[] items, float widthPercentEach)
+    {
+        foreach (var item in items)
+            if (!File.Exists(Path.Combine(folder, item.File))) { Note(col, "Missing screenshot", item.File, "danger"); return; }
+        FirstItem(col, e => e.ShowEntire().PaddingVertical(6).Row(r =>
+        {
+            foreach (var (file, caption) in items)
+                r.RelativeItem().Column(c =>
+                {
+                    c.Item().AlignCenter().Width(widthPercentEach * 4.9f, Unit.Point).Border(1).BorderColor(Style.Line).Image(Path.Combine(folder, file)).FitWidth();
+                    c.Item().PaddingTop(3).AlignCenter().PaddingHorizontal(4).Text(caption).FontSize(9).Italic().FontColor(Style.Muted);
+                });
+        }));
+    }
 
     public static void Picture(ColumnDescriptor col, string folder, string file, string caption, float widthPercent = 100)
     {
@@ -649,6 +687,13 @@ static class Sections
         Doc.P(col, "**If a client is updated before the server.** The client offers its own update by itself, but the server is only updated by hand, so a client can get ahead. The program checks this every time someone signs in: if the server is **too old** for the program, the sign-in screen says so in a red box and does not let anyone sign in until the server is updated; if the server is only a little older, a yellow box says that some new features will not work yet, and signing in is still possible. In the same way, if the **server needs a newer program** than the one on the PC, the red box tells the user to update the PC and offers **Check for updates**. When a new client version needs a newer server, its **Update now** button stays switched off, with a note, until the server has been updated. (This check exists from the version that introduced it onwards; PCs on older versions do not have it, so keep updating the server first.)");
 
         Doc.H2(col, "8.3  What is new");
+        Doc.P(col, "**Server 1.3.2** - a security update for the server only (the program on the clinic PCs stays at 1.3.1):");
+        Doc.Bullets(col,
+            "**Sessions end when they should.** Deactivating a user, resetting a password, or a user changing their own password now signs the user out (a password change signs out the user's *other* sessions). Before, a deactivated user could stay signed in indefinitely.",
+            "**A stranger can no longer lock the administrator out.** Wrong passwords do not lock an account for good any more: 5 wrong tries for a user name block **that PC** for that user name for 15 minutes, other PCs are not affected, the block ends by itself and **Unlock** in **Users** lifts it at once.",
+            "**Password rules** (at least 8 characters, not the user name, not an obvious password such as *12345678*, and different from the old one) apply to every way of setting a password, and a user with a temporary password can do nothing else until it has been changed.",
+            "**Backup restore** accepts only the name of a backup file inside the backup folder. A JSON library with a known weakness was replaced.",
+            "There is no database change. Update the server as usual (run the new server setup on top of the old one); the clients do not need to be updated.");
         Doc.P(col, "**Version 1.3.1:**");
         Doc.Bullets(col,
             "**The programs now check each other.** When someone signs in, the program compares its version with the server's. If the server is too old, the sign-in screen says so and waits until the server is updated; if the server is only a little older, a yellow note warns that some new features will not work yet. A new program version that needs a newer server also keeps its **Update now** button switched off until the server is updated - see 8.2.",
@@ -679,7 +724,7 @@ static class Sections
             new[] { "Still blocked", "On the server, open Windows Defender Firewall > Advanced settings > Inbound Rules and look for **Diagnostic Clinic Manager Server (HTTPS 5443)**. It allows the local network only." },
             new[] { "Sign-in fails right after saving the address", "Open **Server Settings** and make sure the address is only `https://<server>:5443/` with nothing after the port." },
             new[] { "The fingerprints are different", "Do **not** click Trust. Check that you typed the right server, then compare again with the fingerprint from the server." },
-            new[] { "\"Account locked\"", "After 5 wrong passwords in a row an account is locked until an administrator unlocks it: open **Users**, choose the user and reset the password (this unlocks the account)." },
+            new[] { "\"Too many failed sign-in attempts from this PC\" (or \"Account is locked\")", "After 5 wrong passwords for the same user name, **that PC** is blocked for that user name for **15 minutes**; the user can still sign in from another PC, and the block ends by itself. To lift it at once, open **Users**, choose the user and click **Unlock**. An old permanent lock (shown as *Locked* in the Users list) is lifted the same way." },
             new[] { "Everyone gets errors after the server PC was restarted", "Open **Services** on the server and check **Diagnostic Clinic Manager Server** is Running; start it if not. The first start after a restart can take a minute." },
             new[] { "Forgot the admin password", "Another administrator can reset it in **Users**. If there is none, contact your support person." },
             new[] { "Lost the first-run passwords", "They stay in `C:\\ProgramData\\DiagnosticClinicManager\\server.settings.json` until the first successful start; re-running the server setup recreates the passwords file from it." },
