@@ -1,6 +1,6 @@
 # Release 1.3.2 — SERVER ONLY: `server-v1.3.2` (the client stays 1.3.1)
 
-PREPARED 2026-12-10 (not yet published). Security patch for the server. No database change, no client change: the clinic PCs do **not** need to be updated,
+PUBLISHED 2026-12-10 (`git push` 2515ed7..650255b; release `server-v1.3.2`, non-draft, created with `--latest=false`, installer attached in a second step; GitHub's asset digest equals the SHA-256 below). Security patch for the server. No database change, no client change: the clinic PCs do **not** need to be updated,
 and there is no `client-v1.3.2` release. Install the server setup on top of the existing server as usual (it takes a safety backup first).
 
 ## Release notes text (for `server-v1.3.2`)

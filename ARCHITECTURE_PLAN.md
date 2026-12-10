@@ -639,7 +639,7 @@ A second PDF for the people who use the program daily (the existing "Installatio
 
 ---
 
-## 37. Security audit and server patch 1.3.2 (2026-12-10 — PREPARED, not published)
+## 37. Security audit and server patch 1.3.2 (2026-12-10 — prepared and PUBLISHED)
 **Audit:** `SECURITY_AUDIT_2026-12-10.md` (full register SEC-01…SEC-20, tests, remediation plan) + repeatable scripts in `tools\SecurityTests\` (01 setup of a throw-away PostgreSQL cluster on 5433 + test server on 5099, 02/03 the audit tests, 04 proof of the fixes; README there). Verified secure: no raw SQL/injection, server-side RBAC on every endpoint, BCrypt 12, JWT validation, report-XAML whitelist, installer hardening, no secrets in git, empty 500 bodies in Production.
 **Fixed by the user's choice (five findings, server-only, no migration, no client change):**
 - SEC-01 sessions: `AuthService.RefreshAsync` refuses inactive/locked users; `RevokeRefreshTokensAsync` on deactivate / admin reset / password change (the changing session survives via the `rtid` claim = its refresh-token id); `UserStatusCache` (15 s, invalidated by the change) + JwtBearer `OnTokenValidated` make a deactivated/locked user's access token fail at once.
@@ -649,7 +649,7 @@ A second PDF for the people who use the program daily (the existing "Installatio
 - SEC-07 `BackupService.ResolveBackupFile`: plain `*.nxb` name that exists inside the backup folder, one generic "Backup file not found." answer, 1.5 GB cap.
 **Not fixed (still open):** SEC-04 runtimes (.NET 8 server / .NET 6 client out of support), SEC-05 ManageUsers = Admin, SEC-08 patient data and SQL in the log, SEC-09 sign-in events not audited, SEC-10 unsigned/unverified updates, SEC-11 timing/message enumeration, SEC-12 server-side validation, and the low items.
 **Verified:** `04_tests_security_fixes.ps1` 69 checks / 0 failed on a throw-away server; scripts 02/03 re-run (fixed items flip to PASS, rest unchanged); published server exe smoke-tested (version 1.3.2.0, forced first-password change, weak password refused). **Not verified:** the installer/upgrade on a real server; the WPF screens against the 1.3.2 server.
-**Release:** server **1.3.2** only (API csproj + `deploy\server.iss`; client stays 1.3.1; compatibility constants unchanged). Installer `DiagnosticClinicManager_Server_Setup_v1.3.2.exe`, 39,423,689 bytes, sha256 `01BCC779…6762`; notes `deploy\RELEASE_NOTES_1.3.2.md`. The admin guide (28 pages, cover "Client 1.3.1 and Server 1.3.2") and the English user guide were regenerated with the new lock-out/password text; the server installer copies `NasimXray.Client\Manual\*.pdf` into the server's `docs` folder. Local commits only; publish only after an explicit "yes, publish".
+**Release:** server **1.3.2** only (API csproj + `deploy\server.iss`; client stays 1.3.1; compatibility constants unchanged). Installer `DiagnosticClinicManager_Server_Setup_v1.3.2.exe`, 39,423,689 bytes, sha256 `01BCC779…6762`; notes `deploy\RELEASE_NOTES_1.3.2.md`. The admin guide (28 pages, cover "Client 1.3.1 and Server 1.3.2") and the English user guide were regenerated with the new lock-out/password text; the server installer copies `NasimXray.Client\Manual\*.pdf` into the server's `docs` folder. Commits `1db1843` + `650255b`. After "yes, publish server release 1.3.2": `git push` (2515ed7..650255b), `server-v1.3.2` ("Server 1.3.2", 39,423,689 bytes) created with `--latest=false` (client-v1.3.1 stays "Latest"), non-draft, installer uploaded as a separate step; GitHub digest equals the local sha256.
 
 ---
 
