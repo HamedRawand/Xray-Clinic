@@ -11,7 +11,7 @@ namespace NasimXray.Shared;
 public static class Compatibility
 {
     public const string RequiredServerVersion = "1.2.0";
-    public const string RecommendedServerVersion = "1.3.1";
+    public const string RecommendedServerVersion = "1.3.3";
     public const string MinClientVersion = "1.2.0";
 
     // Three-part version (1.3.0); "1.3.0.0" and "v1.3.0" are accepted. Null when the text is not a version.
